@@ -1,0 +1,39 @@
+name: Publicar sitio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar el sitio con los archivos de login de Firebase
+        run: |
+          mkdir -p _site
+          rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
+          mkdir -p _site/__/auth _site/__/firebase
+          F=https://llegada-de-luisa.firebaseapp.com
+          curl -fsSL "$F/__/auth/handler" -o _site/__/auth/handler.html
+          curl -fsSL "$F/__/auth/handler.js" -o _site/__/auth/handler.js
+          curl -fsSL "$F/__/auth/experiments.js" -o _site/__/auth/experiments.js
+          curl -fsSL "$F/__/auth/iframe" -o _site/__/auth/iframe.html
+          curl -fsSL "$F/__/auth/iframe.js" -o _site/__/auth/iframe.js
+          curl -fsSL "$F/__/firebase/init.json" -o _site/__/firebase/init.json
+          ls -la _site/__/auth _site/__/firebase
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

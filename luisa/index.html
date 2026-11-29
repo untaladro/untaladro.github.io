@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Llegada de Luisa</title>
+<meta name="theme-color" content="#8f3f58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Luisa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: app de una columna para el celular; barra de estado arriba, contenido por vista, barra de pestañas fija abajo */
+:root{
+  --bg:#f5f1f2;--card:#ffffff;--fg:#2a2124;--muted:#6e6266;--line:#e3d8db;
+  --accent:#8f3f58;--accent-soft:#f3e2e8;--on-accent:#ffffff;
+  --urgent:#b3261e;--urgent-soft:#fbe4e1;--warn:#8a5a00;--warn-soft:#fdf0d5;--ok:#2f6b45;--ok-soft:#e2f1e6;
+  --display:"Fraunces",Georgia,serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;
+  --r:14px;--tap:48px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#161113;--card:#211a1d;--fg:#f2e9ec;--muted:#b3a4a9;--line:#3a2e33;
+  --accent:#e59ab2;--accent-soft:#3b2630;--on-accent:#1c1316;
+  --urgent:#ff8b7e;--urgent-soft:#3d1d1a;--warn:#f0c46a;--warn-soft:#3a2e14;--ok:#86d19f;--ok-soft:#1c3324;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161113;--card:#211a1d;--fg:#f2e9ec;--muted:#b3a4a9;--line:#3a2e33;
+  --accent:#e59ab2;--accent-soft:#3b2630;--on-accent:#1c1316;
+  --urgent:#ff8b7e;--urgent-soft:#3d1d1a;--warn:#f0c46a;--warn-soft:#3a2e14;--ok:#86d19f;--ok-soft:#1c3324;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto}
+.top h1{font-family:var(--display);font-size:1.25rem;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:700;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.urgent{background:var(--urgent-soft);color:var(--urgent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.plain{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:400}
+.iconbtn{width:var(--tap);height:var(--tap);border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+main{grid-template-columns:minmax(0,1fr);max-width:720px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;min-width:0}
+.card h2{font-family:var(--display);font-size:1.1rem;margin:0 0 8px;text-wrap:balance}
+.card h3{font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{min-height:var(--tap);border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{background:var(--urgent);border-color:var(--urgent);color:#fff}
+.btn.ghost{background:transparent}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Estado del embarazo */
+.hero{display:grid;gap:6px}
+.hero .big{font-family:var(--display);font-size:2.1rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+/* Alertas */
+.alerts{display:grid;gap:10px}
+.alert{border-radius:var(--r);padding:12px 14px;border:1px solid var(--line);background:var(--card);display:grid;gap:8px;border-left-width:6px}
+.alert.urgent{background:var(--urgent-soft);border-color:var(--urgent)}
+.alert.warn{background:var(--warn-soft);border-color:var(--warn)}
+.alert.info{border-left-color:var(--accent)}
+.alert b.t{display:block}
+.alert .acts{display:flex;gap:8px;flex-wrap:wrap}
+.alert .acts .btn{min-height:40px;padding:6px 12px;font-size:.92rem}
+/* Tareas */
+.tasks{list-style:none;margin:0;padding:0;display:grid}
+.task{display:grid;grid-template-columns:var(--tap) 1fr auto;align-items:start;gap:4px 8px;padding:8px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .ck{width:var(--tap);height:var(--tap);display:grid;place-items:center;margin:-4px 0}
+.task .ck input{width:26px;height:26px;accent-color:var(--accent);margin:0}
+.task .tx{padding-top:6px;overflow-wrap:anywhere}
+.task.done .tx>.t{text-decoration:line-through;color:var(--muted)}
+.task .meta{grid-column:2/4;font-size:.84rem;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.who{min-height:40px;border-radius:999px;border:1px dashed var(--line);background:transparent;padding:4px 12px;font-size:.85rem;font-weight:700;color:var(--muted);white-space:nowrap;margin-top:2px}
+.who.set{border-style:solid;background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:6px 14px;font-weight:700;font-size:.9rem;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+/* Etapas */
+.stepper{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.stepper::-webkit-scrollbar{display:none}
+.step{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;text-align:center;display:grid;gap:4px;min-height:74px;align-content:start}
+.step .n{font-size:.72rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.step .l{font-size:.82rem;font-weight:700;line-height:1.15}
+.step .bar{height:5px}
+.step[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.step.now .n{color:var(--accent)}
+.guide{margin:0;padding-left:1.15em;display:grid;gap:4px}
+/* Monitor */
+.timerbtn{width:100%;min-height:120px;border-radius:20px;border:0;font-family:var(--display);font-size:1.5rem;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;gap:2px}
+.timerbtn.on{background:var(--urgent);color:#fff}
+.timerbtn small{font-family:var(--body);font-size:.95rem;opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:var(--bg);border-radius:12px;padding:10px 4px}
+.stat .v{font-family:var(--display);font-size:1.35rem;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.75rem;color:var(--muted)}
+table.log{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+table.log td,table.log th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}
+table.log th{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-top:0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:.88rem;padding:4px 6px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;gap:10px;align-items:center}
+.steps li .grow{min-width:0}
+/* Contactos */
+.contact{display:grid;gap:6px}
+.contact .num{font-family:var(--display);font-size:1.3rem;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.contact .acts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+/* Actividad */
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:.93rem}
+.feed .when{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.82rem;min-width:62px;padding-top:2px}
+/* Lectura */
+.doc{overflow-wrap:anywhere}
+.doc h1{font-family:var(--display);font-size:1.4rem;margin:6px 0}
+.doc h2{font-family:var(--display);font-size:1.12rem;color:var(--accent);margin:22px 0 6px}
+.doc p{margin:6px 0;max-width:65ch}
+.doc ul,.doc ol{padding-left:1.3em;margin:6px 0}
+.doc li{margin:4px 0}
+.doc li.task-md{list-style:none;margin-left:-1.3em;display:flex;gap:8px;align-items:flex-start}
+.doc li.task-md input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--accent)}
+.doc li.task-md.done>.txt{text-decoration:line-through;color:var(--muted)}
+.doc hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+/* Entrada */
+.gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;place-items:center;padding:24px}
+.gate.open{display:grid}
+.gate .box{max-width:380px;width:100%;display:grid;gap:14px;text-align:center}
+.gate h1{font-family:var(--display);font-size:2rem;margin:0}
+.gate img{width:96px;height:96px;margin:0 auto;border-radius:22px}
+/* Música */
+.song{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.song:first-child{border-top:0}
+.song .t{font-weight:700;overflow-wrap:anywhere}
+.song .a{color:var(--muted);font-size:.9rem}
+.song .acts{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.song .acts .btn{min-height:40px;padding:6px 12px;font-size:.88rem}
+.heart{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:4px 12px;font-weight:700;font-size:.88rem;white-space:nowrap}
+.heart[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.star{border:1px solid var(--accent);background:var(--accent-soft)}
+/* Pestañas de abajo */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabbar nav{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.tabbar button{min-height:54px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;gap:2px;font-size:.7rem;font-weight:700;color:var(--muted);position:relative}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.tabbar .dot[hidden]{display:none}
+.tabbar .dot{position:absolute;top:6px;right:calc(50% - 18px);min-width:18px;height:18px;border-radius:9px;background:var(--urgent);color:#fff;font-size:.7rem;display:grid;place-items:center;padding:0 4px}
+/* Hoja inferior */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:20px 20px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:88%;overflow:auto;display:none}
+.sheet.open,.sheet-bg.open{display:block}
+.sheet .inner{max-width:560px;margin:0 auto;display:grid;gap:12px}
+.sheet h2{font-family:var(--display);margin:0;font-size:1.2rem}
+label.f{display:grid;gap:4px;font-weight:700;font-size:.9rem}
+label.f input,label.f select,label.f textarea{min-height:var(--tap);border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-weight:400;width:100%}
+.opts{display:grid;gap:8px}
+.opts .btn{justify-content:flex-start}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-size:.92rem;display:none;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+.empty{color:var(--muted);font-size:.92rem;padding:6px 0}
+.sync{font-size:.8rem;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:no-preference){.btn,.chip,.who,.step{transition:background .15s,border-color .15s}}
+@media (min-width:560px){.top h1{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-row">
+  <h1>Llegada de Luisa</h1>
+  <span id="topStage" class="pill">Cargando…</span>
+  <button class="iconbtn" data-act="settings" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
+
+<main id="app" aria-live="polite"><div class="card"><p class="muted">Cargando…</p></div></main>
+
+<div class="tabbar"><nav aria-label="Secciones">
+  <button data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Hoy<span class="dot" id="dotHoy" hidden></span></button>
+  <button data-view="etapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Etapas</button>
+  <button data-view="monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitor</button>
+  <button data-view="contactos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Contactos</button>
+  <button data-view="musica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Música</button>
+  <button data-view="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg>Guía</button>
+</nav></div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="inner" id="sheetInner"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="gate open" id="gate" role="dialog" aria-labelledby="gateT"><div class="box"><img src="icon-192.png" alt=""><h1 id="gateT">Llegada de Luisa</h1><p class="muted" id="gateMsg">Cargando…</p><button class="btn primary block" id="gateBtn" hidden>Entrar con Google</button><button class="btn ghost block" id="gateOut" hidden>Probar con otra cuenta</button></div></div>
+<script>
+/* Puente: la app usa claude.use('db'|'user'); fb.js lo resuelve con Firebase */
+let __fbRes;window.__fbReady=new Promise(r=>__fbRes=r);window.__fbResolve=v=>__fbRes(v);
+window.claude={use:async n=>{const fb=await window.__fbReady;if(!fb)return null;return n==='db'?fb.db:n==='user'?fb.user:null}};
+</script>
+<script type="module" src="fb.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script>
+/* ---------- Contenido fijo ---------- */
+const FILES=[
+  {f:'02-semanas-37-a-42.md',label:'Semanas 37 a 42',id:'semanas'},
+  {f:'05-trabajo-de-parto-y-posparto.md',label:'Trabajo de parto',id:'trabajo'},
+  {f:'01-documentacion.md',label:'Documentación',id:'docs'},
+  {f:'03-parto-y-clinica.md',label:'Parto y clínica',id:'parto'},
+  {f:'00-transcript-clase-preparto-2026-11-03.md',label:'Clase 3/11',id:'clase1'},
+  {f:'04-transcript-clase-preparto-2026-11-18.md',label:'Clase 18/11',id:'clase2'},
+  {f:'06-transcript-reunion-suizo-2026-11-29.md',label:'Suizo 29/11',id:'suizo'}];
+const TASK_FILES=FILES.slice(0,4).map(x=>x.f);
+const STAGES=[
+  {id:'prep',n:'1',label:'Preparativos',when:'Hasta la semana 37',
+   guide:['Papeles, carpeta médica y orden de internación.','Bolsos armados y compras para el posparto.','Guardar los teléfonos de Raquel y de Alicia (su reemplazo).']},
+  {id:'espera',n:'2',label:'La espera',when:'Semana 37 a 42',
+   guide:['Siempre se llama a Raquel antes de ir al sanatorio. De noche, llamada, no WhatsApp.','Contracciones: llamar cuando haya una cada 5 minutos, de unos 40 segundos, durante 2 horas (se miden con la panza dura, acostada).','Bolsa rota o fisurada: siempre se llama y es internación.','Sangrado como menstruación fuerte: salir al sanatorio y llamar en el camino.','Si se mueve menos: dulce, luz, sacudón y ruido; si en 2 horas no se movió, llamar.','Alrededor de la semana 41 y 3 o 4 días se decide inducción o cesárea.']},
+  {id:'trabajo',n:'3',label:'Trabajo de parto',when:'Cuando empieza',
+   guide:['Primer bebé: 16 a 18 horas de trabajo de parto. No hay apuro.','En el Suizo (Pueyrredón y Santa Fe): el auto queda en la dársena con el valet. Pedir la acuasala si está libre.','Registrar las contracciones en Monitor: la app avisa cuando se cumple el patrón para llamar.','Antes de salir: llamar a Raquel, papeles y los tres bolsos.']},
+  {id:'clinica',n:'4',label:'Internación',when:'Parto y 48 horas',
+   guide:['La peridural se decide en el momento: Raquel dice cuándo se puede (bebé encajada, 5 o 6 cm) y Camila decide.','Hora de oro: que Luisa tome la teta en la primera hora, ahí en la sala o en el quirófano.','Ducha o pileta solo antes de la peridural: después la espalda no se moja.','Primeras 12 horas: solo los tres, sin visitas.','Con peridural: no caminar por 2 horas. Cesárea: líquidos a las 4 h, comida y caminar a las 6 h, no hablar por 12 h.','Alta: Raquel dijo 48 horas; en el Suizo, al tercer día si es parto y al cuarto si es cesárea.']},
+  {id:'casa',n:'5',label:'En casa',when:'Hasta 40 días',
+   guide:['Pérdidas hasta 30 a 40 días; siempre con protector.','Oler los apósitos: olor fétido es llamar al médico.','Nada de bidet por 30 días.','Episiotomía: higiene 3 veces por día, secar sin frotar y cicatrizante en polvo. Cesárea: herida al aire y gasa con alcohol.']}];
+const STAGE_IX=Object.fromEntries(STAGES.map((s,i)=>[s.id,i]));
+// Etapa y semana límite de cada sección de las notas
+function placeTask(file,section,text){
+  const t=text.toLowerCase();
+  let stage='prep',due=37;
+  if(file==='03-parto-y-clinica.md'&&section==='Antes de salir'){stage='trabajo';due=null}
+  if(file==='03-parto-y-clinica.md'&&section==='Lo que hace Adrián'){stage='clinica';due=null}
+  if(/electrocardiograma|riesgo quir/.test(t))due=36;
+  if(/uñas|esmalte/.test(t))due=36;
+  if(/orden de internaci|pedírsela al obstetra/.test(t))due=37;
+  if(/estreptococo/.test(t))due=37;
+  return {stage,due};
+}
+const ROLE_LABEL={partera:'Partera',reemplazo:'Reemplazo de la partera',obstetra:'Obstetra',sanatorio:'Sanatorio',prepaga:'Prepaga',emergencia:'Emergencias',familia:'Familia',otro:'Otro'};
+
+/* ---------- Utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function keyFor(file,text){return file.replace(/\.md$/,'').replace(/[^A-Za-z0-9-]/g,'')+'-'+hash(text.trim().replace(/\s+/g,' '))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function nowIso(){return new Date().toISOString()}
+function fmtTime(iso){if(!iso)return'';const d=new Date(iso);return d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})}
+function fmtWhen(iso){if(!iso)return'';const d=new Date(iso),n=new Date();const diff=(n-d)/6e4;
+  if(diff<1)return'recién';if(diff<60)return'hace '+Math.round(diff)+' min';
+  const sameDay=d.toDateString()===n.toDateString();if(sameDay)return'hoy '+fmtTime(iso);
+  const y=new Date(n-DAY);if(d.toDateString()===y.toDateString())return'ayer '+fmtTime(iso);
+  return d.toLocaleDateString('es-AR',{day:'numeric',month:'short'})+' '+fmtTime(iso)}
+function mmss(ms){ms=Math.max(0,ms);const s=Math.round(ms/1000);const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')}
+function hm(ms){const m=Math.max(0,Math.floor(ms/6e4));return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'}
+window.__toast=t=>toast(t);
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem('luisa3:'+k));localStorage.setItem('luisa3:'+k,JSON.stringify(v))}catch(e){return null}}
+
+/* ---------- Datos: base compartida, o este dispositivo si no hay base ---------- */
+const COLLS=['songs','checks','tasks','contractions','contacts','monitor','postcheck','log','members','dismissed','settings'];
+const D={};COLLS.forEach(c=>D[c]={});
+let db=null,user=null,me='local',shared=false,canWrite=true,loaded=false;
+const names={};
+const writing={};
+async function put(coll,id,data,merge=true){
+  const cur=D[coll][id]||{};const next=merge?Object.assign({},cur,data):data;
+  D[coll][id]=next;schedule();
+  if(!shared){ls('c:'+coll,D[coll]);return true}
+  const k=coll+'/'+id;writing[k]=next;
+  try{await db.collection(coll).doc(id).set(next);return true}
+  catch(e){handleWriteError(e);return false}
+  finally{if(writing[k]===next)delete writing[k]}
+}
+async function del(coll,id){
+  delete D[coll][id];schedule();
+  if(!shared){ls('c:'+coll,D[coll]);return}
+  try{await db.collection(coll).doc(id).delete()}catch(e){handleWriteError(e)}
+}
+function handleWriteError(e){
+  if(e&&(e.code==='invalid_argument'||e.code==='permission_denied')){canWrite=false;toast('No tenés permiso para cambiar esto. Pedile a Adrián acceso de editor.')}
+  else toast('No se pudo guardar. Revisá la conexión y probá de nuevo.');
+}
+window.__fbWriteErr=e=>handleWriteError(e);
+function log(text,kind){const id=uid();return put('log',id,{at:nowIso(),by:me,text,kind:kind||''},false)}
+function nm(id){if(!id)return'Alguien';if(id===me)return'Vos';if(id==='local')return'Vos';return names[id]||'Alguien'}
+function nmFull(id){if(id==='both')return'Los dos';return nm(id)}
+async function resolveNames(){
+  if(!user||typeof user.profiles!=='function')return;
+  const ids=new Set(Object.keys(D.members));
+  ['checks','tasks','log','contractions','dismissed','postcheck'].forEach(c=>Object.values(D[c]).forEach(x=>{['by','assignee','createdBy'].forEach(f=>{if(x&&x[f]&&x[f]!=='both')ids.add(x[f])})}));
+  const need=[...ids].filter(id=>!(id in names)&&id!==me);
+  if(!need.length)return;
+  try{const ps=await user.profiles(need);need.forEach(id=>{names[id]=((ps&&ps[id]&&ps[id].name)||'').split(' ')[0]});schedule()}catch(e){}
+}
+
+/* ---------- Tareas de las notas (mismas claves que la versión anterior, para no perder lo marcado) ---------- */
+const mdCache={};let mdTasks=[];
+let DOCS={},docsLoaded=false;const docsWaiters=[];
+window.__onDocs=map=>{DOCS=map||{};docsLoaded=true;for(const k in mdCache)delete mdCache[k];docFor=null;loadTasks();schedule();docsWaiters.splice(0).forEach(f=>f())};
+async function loadMd(f){if(mdCache[f])return mdCache[f];if(!docsLoaded)await new Promise(r=>docsWaiters.push(r));const d=DOCS[f];if(!d||typeof d.text!=='string')throw new Error('sin doc');mdCache[f]=d.text;return d.text}
+function lastSync(){let t=null;Object.values(DOCS).forEach(d=>{if(d.syncedAt&&(!t||d.syncedAt>t))t=d.syncedAt});return t}
+function parseTasks(file,md){
+  const div=document.createElement('div');div.innerHTML=marked.parse(md,{gfm:true});
+  const out=[];let section='';
+  const walker=document.createTreeWalker(div,NodeFilter.SHOW_ELEMENT);
+  let n;
+  while((n=walker.nextNode())){
+    if(n.tagName==='H2')section=n.textContent.trim();
+    if(n.tagName==='INPUT'&&n.type==='checkbox'){
+      const li=n.closest('li');if(!li)continue;
+      const span=document.createElement('span');while(n.nextSibling)span.appendChild(n.nextSibling);
+      const key=keyFor(file,span.textContent);
+      const clone=span.cloneNode(true);clone.querySelectorAll('ul,ol').forEach(x=>x.remove());
+      const text=clone.textContent.trim().replace(/\s+/g,' ');
+      const p=placeTask(file,section,text);
+      out.push({key,text,file,section,stage:p.stage,due:p.due,src:'md'});
+    }
+  }
+  return out;
+}
+async function loadTasks(){
+  const all=[];
+  for(const f of TASK_FILES){try{all.push(...parseTasks(f,await loadMd(f)))}catch(e){}}
+  mdTasks=all;schedule();
+}
+
+/* ---------- Estado derivado ---------- */
+function settings(){return D.settings.main||{}}
+function preg(){
+  const s=settings();if(!s.fpp)return null;
+  const fpp=new Date(s.fpp+'T12:00:00');const today=new Date();today.setHours(12,0,0,0);
+  const left=Math.round((fpp-today)/DAY);const ga=280-left;
+  return {left,ga,w:Math.floor(ga/7),d:((ga%7)+7)%7,fpp};
+}
+function currentStage(){
+  const s=settings();if(s.stage)return s.stage;
+  const p=preg();if(!p)return'prep';
+  return p.w>=37?'espera':'prep';
+}
+function allTasks(){
+  const md=mdTasks.map(t=>{const c=D.checks[t.key]||{};return Object.assign({},t,{id:t.key,done:!!c.done,by:c.by,at:c.at,assignee:c.assignee||null,assignedBy:c.assignedBy,assignedAt:c.assignedAt})});
+  const own=Object.entries(D.tasks).map(([id,t])=>Object.assign({},t,{id,src:'own',stage:t.stage||'prep',due:t.due||null}));
+  return md.concat(own);
+}
+function isMine(t){return t.assignee===me||t.assignee==='both'}
+function overdue(t){const p=preg();return !t.done&&t.due&&p&&p.w>=t.due}
+function stageProgress(id){const ts=allTasks().filter(t=>t.stage===id);if(!ts.length)return null;return ts.filter(t=>t.done).length/ts.length}
+function contractionsSorted(){return Object.entries(D.contractions).map(([id,c])=>Object.assign({id},c)).filter(c=>c.start).sort((a,b)=>a.start<b.start?-1:1)}
+function contractionStats(windowMin){
+  const now=Date.now();const all=contractionsSorted().filter(c=>c.end);
+  const win=all.filter(c=>now-new Date(c.start)<=windowMin*6e4);
+  if(win.length<2)return {n:win.length,int:null,dur:win.length?(new Date(win[0].end)-new Date(win[0].start)):null,span:0};
+  let ints=[];for(let i=1;i<win.length;i++)ints.push(new Date(win[i].start)-new Date(win[i-1].start));
+  const durs=win.map(c=>new Date(c.end)-new Date(c.start));
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  return {n:win.length,int:avg(ints),dur:avg(durs),span:new Date(win[win.length-1].start)-new Date(win[0].start),maxInt:Math.max(...ints)};
+}
+function partnerIds(){return Object.keys(D.members).filter(id=>id!==me)}
+
+/* ---------- Alertas ---------- */
+function buildAlerts(){
+  const A=[];const p=preg();const st=currentStage();const s=settings();
+  const raquel=Object.values(D.contacts).find(c=>c.role==='partera');
+  // Monitor: lo más urgente primero
+  const c120=contractionStats(120);
+  const lastC=contractionsSorted().slice(-1)[0];
+  const recent=lastC&&Date.now()-new Date(lastC.start)<30*6e4;
+  if(recent&&c120.n>=10&&c120.int&&c120.int<=5.5*6e4&&c120.dur>=35e3&&c120.span>=100*6e4)
+    A.push({id:'c-511',lvl:'urgent',t:'Llamar a Raquel ahora',b:'Hace casi 2 horas que hay contracciones cada '+mmss(c120.int)+' min, de '+Math.round(c120.dur/1000)+' s en promedio. Es el patrón que pidió para llamarla.',acts:[['call','Llamar a Raquel'],['go:monitor','Ver registro']]});
+  else{const c30=contractionStats(30);
+    if(recent&&c30.n>=4&&c30.int&&c30.int<=6.5*6e4)A.push({id:'c-near',lvl:'warn',t:'Las contracciones se están acercando',b:'En la última media hora: una cada '+mmss(c30.int)+' min, de '+Math.round((c30.dur||0)/1000)+' s. Raquel pide llamar cuando sean cada 5 min durante 2 horas. Seguí registrando.',acts:[['go:monitor','Registrar']]})}
+  const mv=D.monitor.movement;
+  if(mv&&mv.startedAt&&!mv.endedAt){const el=Date.now()-new Date(mv.startedAt);
+    if(el>=2*36e5)A.push({id:'mv-2h',lvl:'urgent',t:'Pasaron 2 horas sin movimientos',b:'Raquel pide llamar: hay que hacer un monitoreo.',acts:[['call','Llamar a Raquel'],['go:monitor:mov','Abrir']]});
+    else A.push({id:'mv-run',lvl:'warn',t:'Control de movimientos en curso',b:'Empezó '+fmtWhen(mv.startedAt)+' ('+nm(mv.by)+'). Faltan '+hm(2*36e5-el)+' para llamar si no se mueve.',acts:[['go:monitor:mov','Seguir']]})}
+  const bo=D.monitor.bolsa;
+  if(bo&&bo.result==='rota'&&!bo.closed)A.push({id:'bo-rota',lvl:'urgent',t:'Bolsa rota: llamar a Raquel',b:'Es internación aunque no haya contracciones. Anotá el color del líquido; si es verde, decíselo.',acts:[['call','Llamar a Raquel'],['go:monitor:bolsa','Ver']]});
+  else if(bo&&bo.startedAt&&!bo.endedAt){const el=Date.now()-new Date(bo.startedAt);
+    A.push({id:'bo-run',lvl:el>=2*36e5?'urgent':'warn',t:el>=2*36e5?'Revisar el apósito':'Prueba del apósito en curso',b:el>=2*36e5?'Pasaron 2 horas. Si está empapado, es la bolsa: llamar a Raquel.':'Acostada, sin cambiar el apósito. Revisarlo en '+hm(2*36e5-el)+'.',acts:[['go:monitor:bolsa','Abrir']]})}
+  // Posparto
+  if(st==='casa'||st==='clinica'){const pc=Object.entries(D.postcheck).sort().slice(-1)[0];
+    if(pc&&pc[1].ok===false&&Date.now()-new Date(pc[1].at)<2*DAY)A.push({id:'pp-olor-'+pc[0],lvl:'urgent',t:'Mal olor en las pérdidas',b:'Raquel indica avisar al médico: se trata con antibiótico o un óvulo.',acts:[['go:contactos','Contactos']]});
+    const today=new Date().toISOString().slice(0,10);
+    if(st==='casa'&&!D.postcheck[today])A.push({id:'pp-check-'+today,lvl:'info',t:'Control del día: oler el apósito',b:'Tiene que oler como una menstruación. Anotalo en Monitor.',acts:[['go:monitor:post','Anotar']]});
+    if(s.birthAt){const dd=Math.floor((Date.now()-new Date(s.birthAt))/DAY);
+      if(st==='casa'&&dd<30)A.push({id:'pp-bidet',lvl:'info',t:'Día '+dd+' del posparto: nada de bidet hasta el día 30',b:'El agua no es estéril y puede contaminar los puntos y el útero.',dismiss:true});
+      if(s.birthType==='cesarea'&&dd>=9&&dd<=16)A.push({id:'pp-punto',lvl:'warn',t:'Turno para sacar el punto de la cesárea',b:'Se saca en el consultorio entre los días 10 y 15.',dismiss:true});}
+  }
+  // Configuración
+  if(!s.fpp)A.push({id:'cfg-fpp',lvl:'warn',t:'Falta la fecha probable de parto',b:'Con la fecha, la app calcula la semana, la etapa y los avisos de cada momento.',acts:[['settings','Cargarla']]});
+  if(!raquel||!raquel.phone)A.push({id:'cfg-raquel',lvl:'warn',t:'Falta el teléfono de Raquel',b:'Es el número más importante de la app: el botón de llamada usa este.',acts:[['go:contactos','Cargarlo']]});
+  // Semanas
+  if(p){
+    if(st==='prep'||st==='espera'){
+      if(p.w>=41)A.push({id:'w41',lvl:'warn',t:'Semana 41',b:'Alrededor de 41 y 3 o 4 días se decide terminar el embarazo, por inducción o cesárea. Hablarlo con Raquel y el obstetra.'});
+      else if(p.w>=37)A.push({id:'w37-'+p.w,lvl:'info',t:'Semana '+p.w+': ya es término',b:'Desde ahora la bebé puede nacer cualquier día. Repasá las señales para llamar.',acts:[['go:etapas:espera','Ver señales']],dismiss:true});
+    }
+    const late=allTasks().filter(overdue);
+    if(late.length&&(st==='prep'||st==='espera'))A.push({id:'late-'+late.length+'-'+p.w,lvl:'warn',t:late.length===1?'1 tarea atrasada':late.length+' tareas atrasadas',b:late.slice(0,3).map(t=>t.text).join(' · ')+(late.length>3?' …':''),acts:[['go:etapas:pend','Ver']]});
+  }
+  const un=allTasks().filter(t=>t.stage===st&&!t.done&&!t.assignee).length;
+  if(un>=3)A.push({id:'unassigned-'+st+'-'+un,lvl:'info',t:un+' tareas de esta etapa sin responsable',b:'Repártanlas para que no queden en el aire.',acts:[['go:etapas:sin','Repartir']],dismiss:true});
+  return A.filter(a=>!(a.dismiss&&D.dismissed[a.id]));
+}
+
+/* ---------- Vistas ---------- */
+let view='hoy',stageSel=null,filter='todas',monTab='contr',infoTab='semanas';
+function stagePill(){
+  const st=STAGES[STAGE_IX[currentStage()]];const p=preg();const el=$('#topStage');
+  if(currentStage()==='casa'&&settings().birthAt){el.textContent='Día '+Math.floor((Date.now()-new Date(settings().birthAt))/DAY)+' en casa';return}
+  el.textContent=(p&&(currentStage()==='prep'||currentStage()==='espera'))?'Semana '+p.w+'+'+p.d:st.label;
+}
+function alertHtml(a){
+  return '<div class="alert '+a.lvl+'" role="'+(a.lvl==='urgent'?'alert':'status')+'"><div><b class="t">'+esc(a.t)+'</b><span class="small">'+esc(a.b)+'</span></div>'+
+  ((a.acts||a.dismiss)?'<div class="acts">'+(a.acts||[]).map(([k,l])=>'<button class="btn '+(a.lvl==='urgent'&&k==='call'?'danger':'')+'" data-act="'+esc(k)+'">'+esc(l)+'</button>').join('')+(a.dismiss?'<button class="btn ghost" data-act="dismiss" data-id="'+esc(a.id)+'">Listo</button>':'')+'</div>':'')+'</div>';
+}
+function taskHtml(t){
+  const meta=[];
+  if(t.done&&t.by)meta.push('<span>Hecha por '+esc(nm(t.by))+' · '+esc(fmtWhen(t.at))+'</span>');
+  else if(overdue(t))meta.push('<span class="pill urgent">Atrasada, era para la semana '+t.due+'</span>');
+  else if(t.due)meta.push('<span>Para la semana '+t.due+'</span>');
+  if(t.src==='own'&&t.createdBy)meta.push('<span>Agregada por '+esc(nm(t.createdBy))+'</span>');
+  const who=t.assignee?nmFull(t.assignee):'Asignar';
+  return '<li class="task'+(t.done?' done':'')+'"><label class="ck"><input type="checkbox" '+(t.done?'checked':'')+' data-act="toggle" data-id="'+esc(t.id)+'" data-src="'+t.src+'" aria-label="'+esc(t.text)+'"></label>'+
+  '<div class="tx"><span class="t">'+esc(t.text)+'</span></div>'+
+  '<button class="who'+(t.assignee?' set':'')+'" data-act="assign" data-id="'+esc(t.id)+'" data-src="'+t.src+'">'+esc(who)+'</button>'+
+  (meta.length?'<div class="meta">'+meta.join(' · ')+'</div>':'')+'</li>';
+}
+function feedHtml(n){
+  const items=Object.values(D.log).filter(x=>x.at).sort((a,b)=>a.at<b.at?1:-1).slice(0,n);
+  if(!items.length)return'<p class="empty">Todavía no hay movimientos. Cada tarea marcada, asignada o registrada aparece acá con quién y cuándo.</p>';
+  return '<ul class="feed">'+items.map(x=>'<li><span class="when">'+esc(fmtWhen(x.at))+'</span><span><b>'+esc(nm(x.by))+'</b> '+esc(x.text)+'</span></li>').join('')+'</ul>';
+}
+function vHoy(){
+  const p=preg();const st=currentStage();const S=STAGES[STAGE_IX[st]];const s=settings();
+  let h='';
+  // Estado
+  h+='<section class="card hero">';
+  if(st==='casa'&&s.birthAt){const dd=Math.floor((Date.now()-new Date(s.birthAt))/DAY);
+    h+='<h3>En casa</h3><div class="big">Día '+dd+' de 40</div><div class="bar"><i style="width:'+Math.min(100,dd/40*100)+'%"></i></div><p class="small muted">Luisa nació '+esc(fmtWhen(s.birthAt))+(s.birthType?' · '+(s.birthType==='cesarea'?'cesárea':'parto'):'')+'.</p>';}
+  else if(st==='clinica'){h+='<h3>Internación</h3><div class="big">'+(s.birthAt?'Luisa nació':'En el sanatorio')+'</div><p class="small muted">'+(s.birthAt?esc(fmtWhen(s.birthAt))+'. Alta a las 48 horas.':'Cuando nazca, tocá "Nació Luisa".')+'</p>';}
+  else if(st==='trabajo'){const c=contractionStats(60);h+='<h3>Trabajo de parto</h3><div class="big">'+(c.int?'Cada '+mmss(c.int)+' min':'Registrando')+'</div><p class="small muted">Empezó '+esc(fmtWhen(s.stageAt))+'. '+c.n+' contracciones en la última hora.</p>';}
+  else if(p){h+='<h3>'+esc(S.label)+'</h3><div class="big">Semana '+p.w+' + '+p.d+'</div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,p.ga/280*100))+'%"></i></div><p class="small muted">'+(p.left>0?'Faltan '+p.left+' días para la fecha probable ('+p.fpp.toLocaleDateString('es-AR',{day:'numeric',month:'long'})+'), que es probable, no cierta.':'Fecha probable cumplida hace '+(-p.left)+' días.')+'</p>';}
+  else h+='<h3>Fecha probable</h3><div class="big">Sin cargar</div><p class="small muted">Cargala en Ajustes para ver la semana y los avisos.</p><button class="btn primary" data-act="settings">Cargar fecha</button>';
+  h+='</section>';
+  // Alertas
+  const A=buildAlerts();
+  if(A.length)h+='<section class="alerts" aria-label="Avisos">'+A.map(alertHtml).join('')+'</section>';
+  // Acciones
+  const next={prep:['to:trabajo','Empezó el trabajo de parto'],espera:['to:trabajo','Empezó el trabajo de parto'],trabajo:['to:clinica','Nos internamos'],clinica:[s.birthAt?'to:casa':'birth',s.birthAt?'Alta: estamos en casa':'Nació Luisa'],casa:null}[st];
+  h+='<section class="grid2"><button class="btn danger block" data-act="call">Llamar a Raquel</button><button class="btn primary block" data-act="go:monitor">'+(st==='casa'?'Control del día':'Contracción')+'</button>'+(next?'<button class="btn block" style="grid-column:1/3" data-act="'+next[0]+'">'+next[1]+'</button>':'')+'</section>';
+  // Pendientes míos
+  const mine=allTasks().filter(t=>!t.done&&(isMine(t)||overdue(t))&&(t.stage===st||overdue(t)));
+  h+='<section class="card"><div class="row"><h2 class="grow">Tus pendientes</h2><button class="btn ghost small" data-act="go:etapas">Ver todo</button></div>';
+  h+=mine.length?'<ul class="tasks">'+mine.slice(0,6).map(taskHtml).join('')+'</ul>':'<p class="empty">No tenés nada asignado en esta etapa. En Etapas se reparten las tareas.</p>';
+  h+='</section>';
+  // Actividad
+  h+='<section class="card"><h2>Quién hizo qué</h2>'+feedHtml(8)+'</section>';
+  // Cuándo llamar
+  if(st==='prep'||st==='espera'||st==='trabajo')h+='<section class="card" style="border-color:var(--urgent)"><h3 style="color:var(--urgent)">Cuándo llamar a Raquel</h3><ul class="guide">'+
+    '<li><b>Contracciones</b> cada 5 minutos, de unos 40 segundos, durante 2 horas.</li><li><b>Pérdida de agua</b>, en cantidad o goteo continuo: es internación.</li><li><b>Sangrado</b> como una menstruación fuerte: salir al sanatorio y llamar en el camino.</li><li><b>Se mueve menos</b> después de probar dulce, luz, un sacudón y ruido durante 2 horas.</li><li>Nunca ir al sanatorio sin avisarle. De noche, llamada, no WhatsApp.</li></ul></section>';
+  h+='<p class="sync">'+syncText()+'</p>';
+  return h;
+}
+function vEtapas(){
+  const st=currentStage();const sel=stageSel||st;const S=STAGES[STAGE_IX[sel]];
+  let h='<section class="stepper" aria-label="Etapas">'+STAGES.map(x=>{const pr=stageProgress(x.id);
+    return '<button class="step'+(x.id===st?' now':'')+'" aria-pressed="'+(x.id===sel)+'" data-act="stage" data-id="'+x.id+'"><span class="n">'+(x.id===st?'Ahora':'Etapa '+x.n)+'</span><span class="l">'+esc(x.label)+'</span>'+(pr!==null?'<span class="bar"><i style="width:'+Math.round(pr*100)+'%"></i></span>':'')+'</button>'}).join('')+'</section>';
+  h+='<section class="card"><div class="row"><h2 class="grow">'+esc(S.label)+'</h2><span class="pill plain">'+esc(S.when)+'</span></div><ul class="guide small">'+S.guide.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul></section>';
+  const F=[['todas','Todas'],['pend','Pendientes'],['mias','Mías'],['otro','Del otro'],['sin','Sin asignar'],['hechas','Hechas']];
+  h+='<div class="chips" role="group" aria-label="Filtrar">'+F.map(([k,l])=>'<button class="chip" aria-pressed="'+(filter===k)+'" data-act="filter" data-id="'+k+'">'+l+'</button>').join('')+'</div>';
+  let ts=allTasks().filter(t=>t.stage===sel);
+  if(filter==='pend')ts=ts.filter(t=>!t.done);
+  if(filter==='mias')ts=ts.filter(isMine);
+  if(filter==='otro')ts=ts.filter(t=>t.assignee&&t.assignee!==me);
+  if(filter==='sin')ts=ts.filter(t=>!t.assignee&&!t.done);
+  if(filter==='hechas')ts=ts.filter(t=>t.done);
+  const groups={};ts.forEach(t=>{const g=t.src==='own'?'Agregadas por ustedes':t.section||'Notas';(groups[g]=groups[g]||[]).push(t)});
+  const done=allTasks().filter(t=>t.stage===sel&&t.done).length,total=allTasks().filter(t=>t.stage===sel).length;
+  h+='<section class="card"><div class="row"><h2 class="grow">Tareas</h2><span class="pill">'+done+' de '+total+'</span></div>';
+  if(!ts.length)h+='<p class="empty">'+(total?'Nada con este filtro.':'Esta etapa todavía no tiene tareas. Agregá las que necesiten.')+'</p>';
+  Object.entries(groups).forEach(([g,list])=>{h+='<h3 style="margin-top:12px">'+esc(g)+'</h3><ul class="tasks">'+list.map(taskHtml).join('')+'</ul>'});
+  h+='<button class="btn block" style="margin-top:12px" data-act="newtask">Agregar tarea a esta etapa</button></section>';
+  if(sel!==st)h+='<button class="btn ghost block" data-act="setstage" data-id="'+sel+'">Marcar "'+esc(S.label)+'" como etapa actual</button>';
+  if(settings().stage)h+='<button class="btn ghost block small" data-act="autostage">Volver a calcular la etapa por la fecha</button>';
+  return h;
+}
+function vMonitor(){
+  const segs=[['contr','Contracciones'],['mov','Movimientos'],['bolsa','Bolsa'],['post','Posparto']];
+  let h='<div class="seg" role="group" aria-label="Qué monitorear">'+segs.map(([k,l])=>'<button aria-pressed="'+(monTab===k)+'" data-act="mon" data-id="'+k+'">'+l+'</button>').join('')+'</div>';
+  const A=buildAlerts().filter(a=>/^(c-|mv-|bo-|pp-)/.test(a.id));
+  if(A.length)h+='<section class="alerts">'+A.map(alertHtml).join('')+'</section>';
+  if(monTab==='contr'){
+    const all=contractionsSorted();const open=all.find(c=>!c.end);
+    h+='<button class="timerbtn'+(open?' on':'')+'" data-act="contr">'+(open?'Terminó<small id="ctimer">'+mmss(Date.now()-new Date(open.start))+' · tocar al aflojar la panza</small>':'Empieza contracción<small>tocar cuando la panza se pone dura</small>')+'</button>';
+    const c=contractionStats(60);
+    h+='<section class="card"><h3>Última hora</h3><div class="stats"><div class="stat"><div class="v">'+c.n+'</div><div class="k">contracciones</div></div><div class="stat"><div class="v">'+(c.int?mmss(c.int):'–')+'</div><div class="k">min entre una y otra</div></div><div class="stat"><div class="v">'+(c.dur?Math.round(c.dur/1000)+' s':'–')+'</div><div class="k">duración media</div></div></div>';
+    h+='<p class="small muted" style="margin:10px 0 0">Raquel: llamar con una cada 5 minutos, de unos 40 segundos, durante 2 horas. Se miden acostada, por la panza dura, no por el dolor. La app avisa sola cuando se cumple.</p></section>';
+    const last=all.slice(-12).reverse();
+    h+='<section class="card"><div class="row"><h2 class="grow">Registro</h2>'+(all.length?'<button class="btn ghost small" data-act="clearc">Borrar todo</button>':'')+'</div>';
+    if(!last.length)h+='<p class="empty">Sin contracciones registradas. Cualquiera de los dos puede registrar y el otro lo ve al instante.</p>';
+    else{h+='<div style="overflow-x:auto"><table class="log"><thead><tr><th>Hora</th><th>Dura</th><th>Desde la anterior</th><th>Quién</th><th></th></tr></thead><tbody>';
+      last.forEach(x=>{const i=all.indexOf(x);const prev=all[i-1];
+        h+='<tr><td>'+fmtTime(x.start)+'</td><td>'+(x.end?Math.round((new Date(x.end)-new Date(x.start))/1000)+' s':'en curso')+'</td><td>'+(prev?mmss(new Date(x.start)-new Date(prev.start)):'–')+'</td><td>'+esc(nm(x.by))+'</td><td><button class="btn ghost small" style="min-height:36px;padding:2px 8px" data-act="delc" data-id="'+esc(x.id)+'" aria-label="Borrar">✕</button></td></tr>'});
+      h+='</tbody></table></div>'}
+    h+='</section>';
+  }
+  if(monTab==='mov'){
+    const mv=D.monitor.movement||{};const run=mv.startedAt&&!mv.endedAt;
+    const steps=[['dulce','Comer algo dulce y esperar una hora'],['luz','Luz cerca de la panza (linterna o celular)'],['sacudon','Un sacudón firme de la panza'],['ruido','Ruido: música o aplausos']];
+    h+='<section class="card"><h2>Se mueve menos</h2><p class="small muted">Los bebés no dejan de moverse al final, cambian el tipo de movimiento. Si notan menos movimiento, seguir estos pasos. Si en 2 horas no se movió, llamar a Raquel.</p>';
+    if(!run)h+='<button class="btn primary block" data-act="mvstart">Empezar control de 2 horas</button>'+(mv.endedAt?'<p class="small muted">Último control: '+esc(fmtWhen(mv.startedAt))+', '+(mv.result==='ok'?'se movió':'se llamó a Raquel')+' ('+esc(nm(mv.by))+').</p>':'');
+    else{const el=Date.now()-new Date(mv.startedAt);
+      h+='<p><b id="mvtimer">'+hm(el)+'</b> de 2 horas · empezó '+esc(nm(mv.by))+'</p><ul class="steps">'+steps.map(([k,l])=>{const d=mv.steps&&mv.steps[k];return '<li><input type="checkbox" style="width:26px;height:26px;accent-color:var(--accent)" '+(d?'checked':'')+' data-act="mvstep" data-id="'+k+'" id="mv-'+k+'"><label class="grow" for="mv-'+k+'">'+esc(l)+(d?' <span class="small muted">· '+esc(nm(d.by))+' '+fmtTime(d.at)+'</span>':'')+'</label></li>'}).join('')+'</ul>';
+      h+='<div class="grid2" style="margin-top:12px"><button class="btn primary" data-act="mvok">Se movió</button><button class="btn danger" data-act="mvcall">No se mueve: llamar</button></div>';}
+    h+='</section>';
+  }
+  if(monTab==='bolsa'){
+    const bo=D.monitor.bolsa||{};const run=bo.startedAt&&!bo.endedAt;
+    h+='<section class="card"><h2>¿Es la bolsa?</h2><p class="small"><b>Rotura:</b> agua en cantidad y de golpe, que no se puede parar. No duele. <b>Fisura:</b> goteo poco pero continuo.</p><p class="small muted">El líquido tiene olor a lavandina o a semen. Lo normal es claro o rosado; si es verde, decírselo a Raquel.</p>';
+    if(bo.result==='rota'&&!bo.closed)h+='<p class="pill urgent">Bolsa rota '+esc(fmtWhen(bo.endedAt))+' · '+esc(nm(bo.by))+(bo.color?' · líquido '+esc(bo.color):'')+'</p><label class="f">Color del líquido<select data-act="bocolor"><option value="">Elegir</option>'+['claro','rosado','verde','otro'].map(c=>'<option'+(bo.color===c?' selected':'')+'>'+c+'</option>').join('')+'</select></label><button class="btn ghost block" data-act="boclose">Cerrar aviso (ya nos internamos)</button>';
+    else if(run){const el=Date.now()-new Date(bo.startedAt);h+='<p><b id="botimer">'+hm(el)+'</b> de 2 horas con el apósito · empezó '+esc(nm(bo.by))+'</p><div class="grid2"><button class="btn danger" data-act="borota">Está empapado</button><button class="btn" data-act="bonada">Está seco: no era</button></div>'}
+    else h+='<div class="grid2"><button class="btn danger" data-act="borota">Se rompió la bolsa</button><button class="btn" data-act="bostart">Tengo dudas: probar apósito</button></div><p class="small muted">Prueba: higienizarse, ponerse un apósito grande o un pañal, acostarse y no cambiarlo por 2 o 3 horas.</p>';
+    h+='</section>';
+  }
+  if(monTab==='post'){
+    const s=settings();
+    h+='<section class="card"><h2>Control del posparto</h2><p class="small muted">Una vez por día: oler el apósito. Tiene que oler como una menstruación. Si el olor es fétido, avisar al médico.</p>';
+    const today=new Date().toISOString().slice(0,10);const t=D.postcheck[today];
+    h+=t?'<p class="pill '+(t.ok?'ok':'urgent')+'">Hoy: '+(t.ok?'olor normal':'mal olor')+' · '+esc(nm(t.by))+' '+fmtTime(t.at)+'</p>':'<div class="grid2"><button class="btn primary" data-act="pc:ok">Olor normal</button><button class="btn danger" data-act="pc:bad">Mal olor</button></div>';
+    const days=Object.entries(D.postcheck).sort().reverse().slice(0,10);
+    if(days.length)h+='<table class="log" style="margin-top:10px"><thead><tr><th>Día</th><th>Olor</th><th>Quién</th></tr></thead><tbody>'+days.map(([d,x])=>'<tr><td>'+new Date(d+'T12:00').toLocaleDateString('es-AR',{weekday:'short',day:'numeric'})+'</td><td>'+(x.ok?'normal':'<b style="color:var(--urgent)">mal olor</b>')+'</td><td>'+esc(nm(x.by))+'</td></tr>').join('')+'</tbody></table>';
+    h+='</section>';
+    if(s.birthAt){const dd=Math.floor((Date.now()-new Date(s.birthAt))/DAY);
+      const ms=[[1,'Primeras 12 horas solo los tres'],[2,'Alta a las 48 horas'],[7,'Episiotomía: los puntos se caen solos (5 a 7 días)'],[15,'Cesárea: sacar el punto en el consultorio (días 10 a 15)'],[30,'Termina la prohibición del bidet'],[40,'Fin de las pérdidas y cicatriz del útero cerrada']];
+      h+='<section class="card"><h2>Hitos</h2><ul class="steps">'+ms.map(([d,l])=>'<li><span class="pill '+(dd>=d?'ok':'plain')+'">Día '+d+'</span><span class="grow small">'+esc(l)+'</span></li>').join('')+'</ul></section>'}
+  }
+  return h;
+}
+function telHref(n){return 'tel:'+String(n||'').replace(/[^0-9+]/g,'')}
+function vContactos(){
+  const list=Object.entries(D.contacts).map(([id,c])=>Object.assign({id},c)).sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(b.name));
+  let h='<section class="card"><p class="small muted" style="margin:0">Si el botón Llamar no abre el teléfono, copiá el número. Los cambios los ven los dos.</p></section>';
+  if(!list.length)h+='<section class="card"><p class="empty">Todavía no hay contactos.</p></section>';
+  list.forEach(c=>{h+='<section class="card contact'+(c.role==='emergencia'?'':'')+'"><div class="row"><span class="grow"><b>'+esc(c.name||'Sin nombre')+'</b><br><span class="small muted">'+esc(ROLE_LABEL[c.role]||c.role||'')+(c.note?' · '+esc(c.note):'')+'</span></span></div>'+
+    (c.phone?'<div class="num">'+esc(c.phone)+'</div><div class="acts"><a class="btn '+(c.role==='partera'||c.role==='emergencia'?'danger':'primary')+'" href="'+esc(telHref(c.phone))+'" target="_blank" rel="noopener" data-act="dial" data-id="'+esc(c.phone)+'" data-name="'+esc(c.name)+'">Llamar</a><button class="btn" data-act="copy" data-id="'+esc(c.phone)+'">Copiar</button><button class="btn" data-act="editc" data-id="'+esc(c.id)+'">Editar</button></div>':'<div class="row"><span class="pill warn">Falta el número</span><button class="btn primary" data-act="editc" data-id="'+esc(c.id)+'">Cargar</button></div>')+'</section>'});
+  h+='<button class="btn block" data-act="newc">Agregar contacto</button>';
+  return h;
+}
+const MOMENTS=[['trabajo','Trabajo de parto'],['nace','Para cuando nazca'],['habitacion','En la habitación']];
+function spotifyOk(u){return /^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(String(u||''))}
+function spotifySearch(x){return 'https://open.spotify.com/search/'+encodeURIComponent((x.title||'')+' '+(x.artist||''))}
+function vMusica(){
+  const s=settings();const songs=Object.entries(D.songs).map(([id,x])=>Object.assign({id},x)).filter(x=>x.title);
+  const likes=x=>Object.keys(x.likes||{}).filter(k=>x.likes[k]).length;
+  let h='<section class="card"><h2>La música de Luisa</h2><p class="small muted" style="margin:0">En el Suizo se puede llevar celular o parlante chico, y elegir con qué canción nace. Acá proponen los temas entre los dos; la playlist de verdad vive en Spotify.</p></section>';
+  const star=songs.find(x=>x.id===s.cancion);
+  if(star)h+='<section class="card star"><h3>La canción para cuando nazca</h3><div class="t" style="font-size:1.15rem"><b>'+esc(star.title)+'</b></div><div class="muted">'+esc(star.artist||'')+'</div><div class="row" style="margin-top:8px"><a class="btn primary" href="'+esc(spotifyOk(star.link)?star.link:spotifySearch(star))+'" target="_blank" rel="noopener">'+(spotifyOk(star.link)?'Abrir en Spotify':'Buscar en Spotify')+'</a></div></section>';
+  h+='<section class="card"><h2>Playlist en Spotify</h2>';
+  if(spotifyOk(s.playlist))h+='<div class="row"><a class="btn primary grow" href="'+esc(s.playlist)+'" target="_blank" rel="noopener">Abrir la playlist</a><button class="btn ghost" data-act="plchange">Cambiar link</button></div>';
+  if(!spotifyOk(s.playlist)||musicEdit)h+='<p class="small">Uno de los dos crea la playlist en Spotify, la hace colaborativa (en la playlist: Invitar colaboradores) y le pasa el link al otro. Así los dos agregan temas desde su cuenta. Pegá el link acá para tenerlo a mano:</p><form id="plform" class="row"><label class="f grow" for="pl-url" style="font-weight:400"><span class="small">Link de la playlist</span><input id="pl-url" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/..." value="'+esc(s.playlist||'')+'"></label><button class="btn primary" type="submit">Guardar</button></form>';
+  h+='<p class="small muted" style="margin:10px 0 0">En el sanatorio puede no haber señal: si alguno tiene Spotify Premium, descarguen la playlist para escucharla sin conexión.</p></section>';
+  h+='<section class="card"><h2>Proponer un tema</h2><form id="songform" class="opts"><label class="f" for="sg-title">Tema<input id="sg-title" required autocomplete="off"></label><label class="f" for="sg-artist">Artista<input id="sg-artist" autocomplete="off"></label><label class="f" for="sg-mom">Para qué momento<select id="sg-mom">'+MOMENTS.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label class="f" for="sg-link">Link de Spotify (opcional)<input id="sg-link" type="url" inputmode="url" placeholder="Compartir > Copiar link de la canción"></label><button class="btn primary" type="submit">Agregar a la lista</button></form></section>';
+  MOMENTS.forEach(([k,l])=>{const list=songs.filter(x=>(x.moment||'trabajo')===k).sort((a,b)=>likes(b)-likes(a)||(a.at<b.at?-1:1));
+    h+='<section class="card"><div class="row"><h2 class="grow">'+esc(l)+'</h2><span class="pill">'+list.length+'</span></div>';
+    if(!list.length)h+='<p class="empty">Todavía no hay temas para este momento.</p>';
+    else h+='<div>'+list.map(x=>{const mine=!!(x.likes&&x.likes[me]);const n=likes(x);
+      return '<div class="song"><div><div class="t">'+esc(x.title)+'</div><div class="a">'+esc(x.artist||'')+(x.artist?' · ':'')+'propuso '+esc(nm(x.by))+(x.inPlaylist?' · ya está en la playlist':'')+'</div></div>'+
+      '<button class="heart" aria-pressed="'+mine+'" data-act="like" data-id="'+esc(x.id)+'" aria-label="Me gusta">'+(mine?'♥':'♡')+' '+n+'</button>'+
+      '<div class="acts"><a class="btn" href="'+esc(spotifyOk(x.link)?x.link:spotifySearch(x))+'" target="_blank" rel="noopener">'+(spotifyOk(x.link)?'Abrir en Spotify':'Buscar en Spotify')+'</a>'+
+      '<button class="btn ghost" data-act="inpl" data-id="'+esc(x.id)+'">'+(x.inPlaylist?'Sacar marca de playlist':'Ya la agregué a Spotify')+'</button>'+
+      (k==='nace'?'<button class="btn ghost" data-act="cancion" data-id="'+esc(x.id)+'">'+(s.cancion===x.id?'Es la elegida':'Elegir esta')+'</button>':'')+
+      (x.by===me||!x.by?'<button class="btn ghost" data-act="delsong" data-id="'+esc(x.id)+'">Borrar</button>':'')+'</div></div>'}).join('')+'</div>';
+    h+='</section>'});
+  return h;
+}
+let musicEdit=false;
+function vInfo(){
+  let h='<div class="chips" role="group" aria-label="Secciones de la guía">'+FILES.map(x=>'<button class="chip" aria-pressed="'+(infoTab===x.id)+'" data-act="info" data-id="'+x.id+'">'+esc(x.label)+'</button>').join('')+'</div>';
+  h+='<article class="card doc" id="doc"><p class="muted">Cargando…</p></article>';
+  return h;
+}
+async function fillDoc(){
+  const F=FILES.find(x=>x.id===infoTab);const el=$('#doc');if(!el)return;
+  try{const md=await loadMd(F.f);if(infoTab!==F.id||!$('#doc'))return;
+    el.innerHTML=marked.parse(md,{gfm:true});
+    el.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener'});
+    el.querySelectorAll('input[type=checkbox]').forEach(cb=>{const li=cb.closest('li');if(!li)return;
+      const span=document.createElement('span');span.className='txt';while(cb.nextSibling)span.appendChild(cb.nextSibling);li.appendChild(span);
+      const key=keyFor(F.f,span.textContent);li.classList.add('task-md');cb.disabled=false;cb.dataset.act='toggle';cb.dataset.id=key;cb.dataset.src='md';
+      const c=D.checks[key];cb.checked=!!(c&&c.done);li.classList.toggle('done',cb.checked);
+      if(c&&c.done&&c.by){const w=document.createElement('span');w.className='small muted';w.textContent=' · '+nm(c.by);span.appendChild(w)}});
+  }catch(e){el.innerHTML=Object.keys(DOCS).length?'<p class="muted">Este archivo todavía no está en la carpeta de Drive.</p>':'<p>Todavía no se bajaron las notas de la carpeta de Drive. Se hace una vez con señal y después quedan guardadas en el celu.</p><button class="btn primary block" data-act="drivesync">Actualizar desde Drive</button>'}
+}
+function syncText(){
+  if(!loaded)return'Conectando…';
+  if(shared&&!navigator.onLine)return'Sin señal: lo que marques se guarda en el celu y se comparte cuando vuelva la conexión.';
+  if(!shared)return'Sin conexión a la base compartida: lo que marques queda solo en este dispositivo.';
+  return canWrite?'Todo se comparte al instante entre los dos.':'Podés ver todo, pero no cambiarlo: pedile a Adrián acceso de editor.';
+}
+
+/* ---------- Render ---------- */
+let rq=0,docFor=null;
+function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
+let pendingRender=false;
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!formFocused()){pendingRender=false;schedule()}},0));
+function formFocused(){const a=document.activeElement;return !!(a&&a.closest&&a.closest('#app form')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))}
+function render(){
+  if(formFocused()){pendingRender=true;return}
+  if(sheetOpen&&document.activeElement&&$('#sheet').contains(document.activeElement)){/* no tocar la hoja mientras se escribe */}
+  const app=$('#app');const y=window.scrollY;
+  const html={hoy:vHoy,etapas:vEtapas,monitor:vMonitor,contactos:vContactos,musica:vMusica,info:vInfo}[view]();
+  if(view==='info'&&docFor===infoTab&&$('#doc')){/* refrescar solo casillas */const keep=$('#doc');app.innerHTML=html;$('#doc').replaceWith(keep);refreshDocChecks()}
+  else{app.innerHTML=html;if(view==='info'){docFor=infoTab;fillDoc()}else docFor=null}
+  window.scrollTo(0,y);
+  stagePill();
+  document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view?'page':'false'));
+  const urgent=buildAlerts().filter(a=>a.lvl==='urgent').length;const dot=$('#dotHoy');dot.hidden=!urgent;dot.textContent=urgent;
+  resolveNames();
+  tick.need=!!(contractionsSorted().find(c=>!c.end)||(D.monitor.movement&&D.monitor.movement.startedAt&&!D.monitor.movement.endedAt)||(D.monitor.bolsa&&D.monitor.bolsa.startedAt&&!D.monitor.bolsa.endedAt));
+}
+function refreshDocChecks(){document.querySelectorAll('#doc li.task-md input').forEach(cb=>{const c=D.checks[cb.dataset.id];cb.checked=!!(c&&c.done);cb.closest('li').classList.toggle('done',cb.checked)})}
+function tick(){
+  if(!tick.need)return;
+  const open=contractionsSorted().find(c=>!c.end);const ct=$('#ctimer');if(open&&ct)ct.textContent=mmss(Date.now()-new Date(open.start))+' · tocar al aflojar la panza';
+  const mv=D.monitor.movement;const mt=$('#mvtimer');if(mv&&mt)mt.textContent=hm(Date.now()-new Date(mv.startedAt));
+  const bo=D.monitor.bolsa;const bt=$('#botimer');if(bo&&bt)bt.textContent=hm(Date.now()-new Date(bo.startedAt));
+  if(Date.now()-(tick.last||0)>30000){tick.last=Date.now();if(!sheetOpen)schedule()}
+}
+setInterval(tick,1000);
+
+/* ---------- Hoja inferior ---------- */
+let sheetOpen=false;
+function openSheet(html,focusSel){$('#sheetInner').innerHTML=html;$('#sheet').classList.add('open');$('#sheetBg').classList.add('open');sheetOpen=true;
+  setTimeout(()=>{const f=$('#sheet '+(focusSel||'button, input, select'));if(f)f.focus()},30)}
+function closeSheet(){$('#sheet').classList.remove('open');$('#sheetBg').classList.remove('open');sheetOpen=false;schedule()}
+$('#sheetBg').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen)closeSheet()});
+function findTask(id,src){return allTasks().find(t=>t.id===id&&t.src===src)}
+function assignSheet(t){
+  const ppl=[me].concat(partnerIds());
+  const opts=ppl.map(id=>['@'+id,id===me?'Yo':(names[id]||'La otra persona')]).concat([['both','Los dos'],['none','Sin asignar']]);
+  if(ppl.length<2)opts.splice(1,0,['@pending','La otra persona (todavía no abrió la app)']);
+  openSheet('<h2 id="sheetTitle">¿Quién se encarga?</h2><p class="small muted">'+esc(t.text)+'</p><div class="opts">'+opts.map(([v,l])=>'<button class="btn'+((v==='@'+t.assignee||(v==='both'&&t.assignee==='both')||(v==='none'&&!t.assignee))?' primary':'')+'" data-act="doassign" data-v="'+esc(v)+'" data-id="'+esc(t.id)+'" data-src="'+t.src+'"'+(v==='@pending'?' disabled':'')+'>'+esc(l)+'</button>').join('')+'</div>'+(t.src==='own'?'<button class="btn ghost" data-act="deltask" data-id="'+esc(t.id)+'">Borrar esta tarea</button>':'')+'<button class="btn ghost" data-act="close">Cancelar</button>');
+}
+function settingsSheet(){
+  const s=settings();
+  openSheet('<h2 id="sheetTitle">Ajustes</h2><label class="f" for="s-fpp">Fecha probable de parto<input type="date" id="s-fpp" value="'+esc(s.fpp||'')+'"></label>'+
+    '<label class="f" for="s-type">Cómo nació (después del nacimiento)<select id="s-type"><option value="">Todavía no nació</option><option value="parto"'+(s.birthType==='parto'?' selected':'')+'>Parto</option><option value="cesarea"'+(s.birthType==='cesarea'?' selected':'')+'>Cesárea</option></select></label>'+
+    '<button class="btn primary" data-act="savesettings">Guardar</button><p class="small muted">'+syncText()+'</p>'+
+    '<h2 style="margin-top:8px">Notas de Drive</h2><p class="small muted">'+(lastSync()?'Última actualización: '+esc(fmtWhen(lastSync()))+'. ':'Todavía no se bajaron. ')+'Cuando cambie algo en la carpeta Luisa, tocá el botón con señal.</p><button class="btn block" data-act="drivesync">Actualizar desde Drive</button>'+
+    '<h2 style="margin-top:8px">Respaldo</h2><label class="btn block" for="imp">Importar respaldo (.json)<input id="imp" type="file" accept="application/json,.json" hidden></label>'+
+    (window.__fb&&window.__fb.email?'<p class="small muted">Entraste como '+esc(window.__fb.email)+'</p><button class="btn ghost block" data-act="logout">Cerrar sesión</button>':'')+
+    '<button class="btn ghost" data-act="close">Cerrar</button>');
+}
+function contactSheet(c,id){
+  c=c||{role:'otro'};
+  openSheet('<h2 id="sheetTitle">'+(id?'Editar contacto':'Nuevo contacto')+'</h2><form id="cform" class="opts"><label class="f" for="c-name">Nombre<input id="c-name" required value="'+esc(c.name||'')+'"></label><label class="f" for="c-phone">Teléfono<input id="c-phone" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="11 1234 5678"></label><label class="f" for="c-role">Rol<select id="c-role">'+Object.entries(ROLE_LABEL).map(([k,l])=>'<option value="'+k+'"'+(c.role===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label class="f" for="c-note">Nota<input id="c-note" value="'+esc(c.note||'')+'" placeholder="Horario, dirección, número de socio…"></label><button class="btn primary" type="submit">Guardar</button>'+(id?'<button class="btn ghost" type="button" data-act="delcontact" data-id="'+esc(id)+'">Borrar contacto</button>':'')+'<button class="btn ghost" type="button" data-act="close">Cancelar</button></form>','#c-name');
+  $('#cform').addEventListener('submit',async e=>{e.preventDefault();
+    const data={name:$('#c-name').value.trim(),phone:$('#c-phone').value.trim(),role:$('#c-role').value,note:$('#c-note').value.trim(),order:c.order??(c.role==='partera'?0:50),by:me,at:nowIso()};
+    const cid=id||uid();await put('contacts',cid,data,false);log((id?'actualizó el contacto ':'agregó el contacto ')+data.name);closeSheet()});
+}
+function newTaskSheet(stage){
+  openSheet('<h2 id="sheetTitle">Nueva tarea</h2><form id="tform" class="opts"><label class="f" for="t-text">Qué hay que hacer<input id="t-text" required></label><label class="f" for="t-stage">Etapa<select id="t-stage">'+STAGES.map(s=>'<option value="'+s.id+'"'+(s.id===stage?' selected':'')+'>'+s.label+'</option>').join('')+'</select></label><label class="f" for="t-who">Quién<select id="t-who"><option value="'+esc(me)+'">Yo</option>'+partnerIds().map(id=>'<option value="'+esc(id)+'">'+esc(names[id]||'La otra persona')+'</option>').join('')+'<option value="both">Los dos</option><option value="">Sin asignar</option></select></label><label class="f" for="t-due">Para la semana (opcional)<input id="t-due" type="number" inputmode="numeric" min="20" max="42"></label><button class="btn primary" type="submit">Agregar</button><button class="btn ghost" type="button" data-act="close">Cancelar</button></form>','#t-text');
+  $('#tform').addEventListener('submit',async e=>{e.preventDefault();const text=$('#t-text').value.trim();if(!text)return;
+    const due=parseInt($('#t-due').value,10);const a=$('#t-who').value||null;
+    await put('tasks',uid(),{text,stage:$('#t-stage').value,assignee:a,assignedBy:a?me:null,assignedAt:a?nowIso():null,due:isNaN(due)?null:due,done:false,createdBy:me,createdAt:nowIso()},false);
+    log('agregó la tarea "'+text+'"'+(a?' para '+(a==='both'?'los dos':a===me?'sí':nm(a)):''));closeSheet()});
+}
+
+/* ---------- Acciones ---------- */
+function callRaquel(){
+  const r=Object.values(D.contacts).find(c=>c.role==='partera');
+  if(!r||!r.phone){view='contactos';location.hash='contactos';schedule();toast('Cargá el teléfono de Raquel');return}
+  const alt=Object.values(D.contacts).find(c=>c.role==='reemplazo');
+  openSheet('<h2 id="sheetTitle">Llamar a '+esc(r.name)+'</h2><div class="contact"><div class="num">'+esc(r.phone)+'</div><div class="acts"><a class="btn danger" href="'+esc(telHref(r.phone))+'" target="_blank" rel="noopener" data-act="dial" data-id="'+esc(r.phone)+'" data-name="'+esc(r.name)+'">Llamar</a><button class="btn" data-act="copy" data-id="'+esc(r.phone)+'">Copiar</button><button class="btn ghost" data-act="close">Cerrar</button></div></div><p class="small muted">De noche oye las llamadas, no el WhatsApp.</p>'+(alt&&alt.phone?'<p class="small">Si no atiende: <b>'+esc(alt.name)+'</b> · '+esc(alt.phone)+' <a href="'+esc(telHref(alt.phone))+'" target="_blank" rel="noopener" data-act="dial" data-id="'+esc(alt.phone)+'" data-name="'+esc(alt.name)+'">llamar</a></p>':''));
+}
+async function setStage(id,label){
+  const s=Object.assign({},settings(),{stage:id,stageAt:nowIso(),stageBy:me});
+  await put('settings','main',s,false);log(label||('pasó a la etapa '+STAGES[STAGE_IX[id]].label));stageSel=null;
+}
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,id=el.dataset.id;
+  if(el.tagName==='INPUT'&&el.type==='checkbox'&&a!=='toggle'&&a!=='mvstep')return;
+  if(a.startsWith('go:')){const [,v,sub]=a.split(':');view=v;if(v==='monitor'&&sub)monTab=sub;if(v==='monitor'&&!sub)monTab=currentStage()==='casa'?'post':'contr';if(v==='etapas'&&sub){if(STAGE_IX[sub]!==undefined)stageSel=sub;else filter=sub}location.hash=v;closeSheet();window.scrollTo(0,0);schedule();return}
+  if(a.startsWith('to:')){const t=a.slice(3);await setStage(t,{trabajo:'avisó que empezó el trabajo de parto',clinica:'avisó que se internaron',casa:'avisó que les dieron el alta'}[t]);if(t==='trabajo'){view='monitor';monTab='contr';location.hash='monitor'}return}
+  switch(a){
+    case 'close':closeSheet();break;
+    case 'plchange':musicEdit=true;schedule();break;
+    case 'drivesync':{if(!window.__fb||!window.__fb.syncDrive){toast('Primero entrá con tu cuenta de Google');break}
+      if(!navigator.onLine){toast('Hace falta señal para bajar las notas');break}
+      toast('Bajando las notas de Drive…');
+      window.__fb.syncDrive().then(n=>{toast(n+' archivos actualizados');log('actualizó las notas desde Drive');closeSheet()}).catch(err=>toast('No se pudo actualizar: '+((err&&err.message)||err)));break}
+    case 'logout':if(window.__fb&&window.__fb.logout)window.__fb.logout();break;
+    case 'like':{const x=D.songs[id];if(!x)break;const l=Object.assign({},x.likes);l[me]=!l[me];await put('songs',id,{likes:l});break}
+    case 'inpl':{const x=D.songs[id];if(!x)break;await put('songs',id,{inPlaylist:!x.inPlaylist});if(!x.inPlaylist)log('agregó a Spotify "'+x.title+'"');break}
+    case 'cancion':{const x=D.songs[id];if(!x)break;const cur=settings().cancion;await put('settings','main',Object.assign({},settings(),{cancion:cur===id?null:id}),false);if(cur!==id)log('eligió "'+x.title+'" para cuando nazca Luisa');break}
+    case 'delsong':{const x=D.songs[id];await del('songs',id);log('sacó "'+(x&&x.title)+'" de la lista');break}
+    case 'settings':settingsSheet();break;
+    case 'call':callRaquel();break;
+    case 'dial':{log('tocó llamar a '+(el.dataset.name||''));break;const num=id,who=el.dataset.name||'';
+      let opened=false;try{const w=window.open(telHref(num),'_blank');opened=!!w}catch(err){}
+      let copied=false;try{await navigator.clipboard.writeText(num);copied=true}catch(err){}
+      log('tocó llamar a '+who);
+      openSheet('<h2 id="sheetTitle">Llamar a '+esc(who)+'</h2><div class="contact"><div class="num" style="font-size:2rem">'+esc(num)+'</div></div><p class="small">'+(copied?'El número ya está copiado. ':'')+'Si el teléfono no se abrió solo, marcalo a mano'+(copied?' o pegalo en el marcador':'')+'.</p><button class="btn primary" data-act="close">Listo</button>');
+      break}
+    case 'copy':try{await navigator.clipboard.writeText(id);toast('Número copiado')}catch(err){toast('No se pudo copiar: '+id)}break;
+    case 'dismiss':put('dismissed',id,{by:me,at:nowIso()},false);break;
+    case 'stage':stageSel=id;filter='todas';schedule();break;
+    case 'setstage':await setStage(id);break;
+    case 'autostage':{const s=Object.assign({},settings());delete s.stage;await put('settings','main',s,false);log('volvió a calcular la etapa por la fecha');break}
+    case 'filter':filter=id;schedule();break;
+    case 'mon':monTab=id;schedule();break;
+    case 'info':infoTab=id;docFor=null;schedule();break;
+    case 'newtask':newTaskSheet(stageSel||currentStage());break;
+    case 'newc':contactSheet(null,null);break;
+    case 'editc':contactSheet(D.contacts[id],id);break;
+    case 'delcontact':{const n=(D.contacts[id]||{}).name;await del('contacts',id);log('borró el contacto '+n);closeSheet();break}
+    case 'assign':{const t=findTask(id,el.dataset.src);if(t)assignSheet(t);break}
+    case 'doassign':{const v=el.dataset.v;const src=el.dataset.src;const t=findTask(id,src);if(!t)break;
+      const as=v==='none'?null:v==='both'?'both':v.slice(1);
+      const patch={assignee:as,assignedBy:me,assignedAt:nowIso()};
+      if(src==='md')await put('checks',id,patch);else await put('tasks',id,patch);
+      log(as?(as===me?'se asignó "'+t.text+'"':'le asignó "'+t.text+'" a '+(as==='both'?'los dos':nm(as))):('dejó sin responsable "'+t.text+'"'));closeSheet();break}
+    case 'deltask':{const t=D.tasks[id];await del('tasks',id);log('borró la tarea "'+(t&&t.text)+'"');closeSheet();break}
+    case 'toggle':{const src=el.dataset.src;const on=el.checked;const t=findTask(id,src);
+      const patch={done:on,by:me,at:nowIso()};
+      if(src==='md')await put('checks',id,patch);else await put('tasks',id,patch);
+      log((on?'marcó ':'desmarcó ')+'"'+(t?t.text:'una tarea')+'"');break}
+    case 'savesettings':{const fpp=$('#s-fpp').value;const bt=$('#s-type').value;const s=Object.assign({},settings(),{fpp:fpp||null,birthType:bt||null});
+      const ch=(fpp!==(settings().fpp||''))?'cargó la fecha probable: '+(fpp?new Date(fpp+'T12:00').toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}):'(vacía)'):'actualizó los ajustes';
+      await put('settings','main',s,false);log(ch);closeSheet();break}
+    case 'birth':{openSheet('<h2 id="sheetTitle">¡Nació Luisa!</h2><p>¿Cómo fue?</p><div class="grid2"><button class="btn primary" data-act="born" data-id="parto">Parto</button><button class="btn primary" data-act="born" data-id="cesarea">Cesárea</button></div><button class="btn ghost" data-act="close">Cancelar</button>');break}
+    case 'born':{const s=Object.assign({},settings(),{birthAt:nowIso(),birthType:id,stage:'clinica',stageAt:nowIso(),stageBy:me});await put('settings','main',s,false);log('anotó que nació Luisa ('+(id==='cesarea'?'cesárea':'parto')+')');closeSheet();break}
+    case 'contr':{const open=contractionsSorted().find(c=>!c.end);
+      if(open){await put('contractions',open.id,{end:nowIso()});}
+      else{await put('contractions',uid(),{start:nowIso(),by:me},false);if(currentStage()==='prep'||currentStage()==='espera'){const n=contractionsSorted().length;if(n===1)log('empezó a registrar contracciones')}}
+      break}
+    case 'delc':await del('contractions',id);break;
+    case 'clearc':openSheet('<h2 id="sheetTitle">¿Borrar el registro?</h2><p class="small">Se borran las '+contractionsSorted().length+' contracciones para los dos.</p><div class="grid2"><button class="btn danger" data-act="clearc2">Borrar</button><button class="btn" data-act="close">Cancelar</button></div>');break;
+    case 'clearc2':{for(const c of contractionsSorted())await del('contractions',c.id);log('borró el registro de contracciones');closeSheet();break}
+    case 'mvstart':await put('monitor','movement',{startedAt:nowIso(),by:me,steps:{},endedAt:null,result:null},false);log('empezó un control de movimientos');break;
+    case 'mvstep':{const mv=Object.assign({},D.monitor.movement);mv.steps=Object.assign({},mv.steps);if(el.checked)mv.steps[id]={by:me,at:nowIso()};else delete mv.steps[id];await put('monitor','movement',mv,false);break}
+    case 'mvok':await put('monitor','movement',{endedAt:nowIso(),result:'ok'});log('anotó que Luisa se movió');break;
+    case 'mvcall':await put('monitor','movement',{endedAt:nowIso(),result:'call'});log('anotó que no se mueve y hay que llamar');callRaquel();break;
+    case 'bostart':await put('monitor','bolsa',{startedAt:nowIso(),by:me,endedAt:null,result:null,closed:false},false);log('empezó la prueba del apósito');break;
+    case 'bonada':await put('monitor','bolsa',{endedAt:nowIso(),result:'no'});log('anotó que el apósito está seco');break;
+    case 'borota':await put('monitor','bolsa',{startedAt:(D.monitor.bolsa&&!D.monitor.bolsa.endedAt&&D.monitor.bolsa.startedAt)||nowIso(),endedAt:nowIso(),result:'rota',by:me,closed:false},false);log('avisó que se rompió la bolsa');callRaquel();break;
+    case 'boclose':await put('monitor','bolsa',{closed:true});break;
+    case 'pc:ok':case 'pc:bad':{const d=new Date().toISOString().slice(0,10);await put('postcheck',d,{ok:a==='pc:ok',by:me,at:nowIso()},false);log(a==='pc:ok'?'anotó olor normal en el control del día':'anotó mal olor en las pérdidas');break}
+  }
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target;
+  if(f.id==='songform'){e.preventDefault();const title=$('#sg-title').value.trim();if(!title)return;
+    const link=$('#sg-link').value.trim();const mom=$('#sg-mom').value;
+    if(link&&!spotifyOk(link)){toast('El link tiene que ser de Spotify (open.spotify.com)');return}
+    await put('songs',uid(),{title,artist:$('#sg-artist').value.trim(),moment:mom,link:link||null,by:me,at:nowIso(),likes:{[me]:true},inPlaylist:false},false);
+    log('propuso "'+title+'" para '+(MOMENTS.find(m=>m[0]===mom)||['',''])[1].toLowerCase());f.reset();if(document.activeElement)document.activeElement.blur();schedule();toast('Agregado')}
+  if(f.id==='plform'){e.preventDefault();const u=$('#pl-url').value.trim();
+    if(u&&!spotifyOk(u)){toast('El link tiene que ser de Spotify (open.spotify.com)');return}
+    await put('settings','main',Object.assign({},settings(),{playlist:u||null}),false);musicEdit=false;log(u?'guardó el link de la playlist de Spotify':'borró el link de la playlist');if(document.activeElement)document.activeElement.blur();schedule();toast('Guardado')}
+});
+document.addEventListener('change',async e=>{const el=e.target;
+  if(el.id==='imp'&&el.files&&el.files[0]){try{const data=JSON.parse(await el.files[0].text());let n=0;
+    for(const c of Object.keys(data)){if(!COLLS.includes(c))continue;for(const [id,v] of Object.entries(data[c]||{})){if(v&&typeof v==='object'){await put(c,id,v,c==='settings'?true:false);n++}}}
+    log('importó un respaldo ('+n+' datos)');toast(n+' datos importados');closeSheet()}catch(err){toast('El archivo no es un respaldo válido')}return}if(el.dataset&&el.dataset.act==='bocolor'){await put('monitor','bolsa',{color:el.value});log('anotó el color del líquido: '+el.value)}});
+document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;location.hash=view;stageSel=null;if(view==='monitor')monTab=currentStage()==='casa'?'post':monTab;window.scrollTo(0,0);schedule()}));
+function fromHash(){const h=location.hash.slice(1);
+  const old={'t-semanas':'semanas','t-docs':'docs','t-parto':'parto','t-clase':'clase1','t-clase2':'clase2','t-trabajo':'trabajo'};
+  if(old[h]){view='info';infoTab=old[h];docFor=null}else if(['hoy','etapas','monitor','contactos','musica','info'].includes(h))view=h;schedule()}
+window.addEventListener('hashchange',fromHash);fromHash();
+
+/* ---------- Arranque ---------- */
+(async()=>{
+  loadTasks();
+  try{db=await claude.use('db')}catch(e){db=null}
+  try{user=await claude.use('user')}catch(e){user=null}
+  if(!db){COLLS.forEach(c=>{D[c]=ls('c:'+c)||{}});loaded=true;schedule();return}
+  shared=true;
+  try{me=user?await user.id():'anon'}catch(e){me='anon'}
+  try{const cw=user?await user.can('data.write'):null;if(cw===false)canWrite=false}catch(e){}
+  let first=COLLS.length;const seen={};const timer=setTimeout(()=>{loaded=true;schedule();toast('La conexión está lenta: lo que ves puede estar desactualizado.')},10000);
+  COLLS.forEach(c=>{
+    const q=c==='log'?db.collection('log').orderBy('at','desc').limit(60):db.collection(c);
+    q.onSnapshot(snap=>{const next={};snap.docs.forEach(d=>{if(d.exists)next[d.id]=d.data()});
+      Object.keys(writing).forEach(k=>{const [cc,id]=k.split('/');if(cc===c)next[id]=writing[k]});
+      D[c]=next;if(first>0&&!seen[c]){seen[c]=1;first--;if(!first){clearTimeout(timer);loaded=true;afterLoad()}}schedule()},
+    err=>{clearTimeout(timer);loaded=true;schedule()});
+  });
+})();
+function afterLoad(){
+  if(me&&me!=='anon'&&canWrite){const m=D.members[me];if(!m||Date.now()-new Date(m.at)>DAY)put('members',me,{at:nowIso()},false)}
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Hay una versión nueva: cerrá y volvé a abrir la app')})})}).catch(()=>{})})}
+addEventListener('online',()=>schedule());addEventListener('offline',()=>schedule());
+</script>
+</body>
+</html>
