@@ -558,30 +558,125 @@ function vContactos(){
 const MOMENTS=[['trabajo','Trabajo de parto'],['nace','Para cuando nazca'],['habitacion','En la habitación']];
 function spotifyOk(u){return /^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(String(u||''))}
 function spotifySearch(x){return 'https://open.spotify.com/search/'+encodeURIComponent((x.title||'')+' '+(x.artist||''))}
+/* ---------- Spotify (cada celu conecta su cuenta; la playlist es una sola, compartida) ---------- */
+const SP_CLIENT='';
+const SP_REDIRECT=location.origin+location.pathname;
+const SP_SCOPES='playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
+let spResults=null,spBusy=false,spMsg='',spSyncing=false,spFailAt=0;
+function spGet(k){try{return JSON.parse(localStorage.getItem('luisa:'+k))}catch(e){return null}}
+function spSet(k,v){try{v==null?localStorage.removeItem('luisa:'+k):localStorage.setItem('luisa:'+k,JSON.stringify(v))}catch(e){}}
+function spOn(){return !!(SP_CLIENT&&spGet('sp'))}
+function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function spLogin(){
+  if(!navigator.onLine){toast('Hace falta señal para conectar Spotify');return}
+  const v=b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  const st=b64url(crypto.getRandomValues(new Uint8Array(12)));
+  spSet('spv',v);spSet('sps',st);
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SP_CLIENT,response_type:'code',redirect_uri:SP_REDIRECT,code_challenge_method:'S256',code_challenge:ch,state:st,scope:SP_SCOPES});
+}
+async function spTokenReq(params){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:SP_CLIENT},params))});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.error||'Spotify '+r.status);return j;
+}
+async function spHandleRedirect(){
+  const q=new URLSearchParams(location.search);if(!SP_CLIENT||(!q.has('code')&&!q.has('error')))return;
+  history.replaceState(null,'',location.pathname+'#musica');view='musica';schedule();
+  if(q.has('error')){toast('Spotify no dio permiso');return}
+  if(q.get('state')!==spGet('sps')){toast('No se pudo conectar Spotify: volvé a intentar');return}
+  try{const j=await spTokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP_REDIRECT,code_verifier:spGet('spv')});
+    spSet('sp',{access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000});spSet('spv',null);spSet('sps',null);
+    const me2=await sp('/me');spSet('spuser',{id:me2.id,name:me2.display_name||me2.id});
+    toast('Spotify conectado');schedule();await window.__fbReady;log('conectó su Spotify');spSync();
+  }catch(e){toast('No se pudo conectar Spotify: '+e.message)}
+}
+async function spToken(){
+  const t=spGet('sp');if(!t)return null;if(Date.now()<t.exp)return t.access;
+  try{const j=await spTokenReq({grant_type:'refresh_token',refresh_token:t.refresh});
+    const n={access:j.access_token,refresh:j.refresh_token||t.refresh,exp:Date.now()+(j.expires_in-60)*1000};spSet('sp',n);return n.access}
+  catch(e){spSet('sp',null);schedule();return null}
+}
+async function sp(path,opt){
+  opt=opt||{};const a=await spToken();if(!a)throw new Error('Spotify no está conectado');
+  const h={Authorization:'Bearer '+a};if(opt.body)h['Content-Type']='application/json';
+  const r=await fetch('https://api.spotify.com/v1'+path,Object.assign({},opt,{headers:h}));
+  if(r.status===204)return null;const j=await r.json().catch(()=>null);
+  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||('Spotify respondió '+r.status));e.status=r.status;throw e}
+  return j;
+}
+function spPlaylist(){const s=settings();if(s.spPlaylist&&s.spPlaylist.id)return s.spPlaylist;
+  const m=String(s.playlist||'').match(/open\.spotify\.com\/playlist\/([A-Za-z0-9]+)/);return m?{id:m[1],url:'https://open.spotify.com/playlist/'+m[1]}:null}
+function collectUris(o,out){if(!o||typeof o!=='object')return out;if(typeof o.uri==='string'&&/^spotify:(track|episode):/.test(o.uri))out.add(o.uri);for(const k in o)if(o[k]&&typeof o[k]==='object')collectUris(o[k],out);return out}
+async function spSync(){
+  const pl=spPlaylist();if(spSyncing||!spOn()||!pl||!navigator.onLine)return;
+  const pend=Object.entries(D.songs).filter(([id,x])=>x.uri&&!x.inPlaylist);if(!pend.length)return;
+  spSyncing=true;
+  try{
+    const have=new Set();let next='/playlists/'+pl.id+'/items?limit=50';let guard=0;
+    while(next&&guard++<20){const j=await sp(next);collectUris(j&&j.items,have);next=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}
+    const add=[...new Set(pend.map(([,x])=>x.uri).filter(u=>!have.has(u)))];
+    if(add.length)await sp('/playlists/'+pl.id+'/items',{method:'POST',body:JSON.stringify({uris:add.slice(0,100)})});
+    for(const [id] of pend)await put('songs',id,{inPlaylist:true,addedAt:nowIso()});
+    if(add.length)log('pasó '+add.length+(add.length===1?' tema':' temas')+' a la playlist de Spotify');
+    spMsg='';
+  }catch(e){spFailAt=Date.now();spMsg=e.status===403?'Spotify no te deja agregar a esta playlist. Quien la creó tiene que invitarte como colaborador desde Spotify (en la playlist: Invitar colaboradores) y vos aceptar la invitación.':'No se pudo pasar a Spotify: '+e.message}
+  finally{spSyncing=false;schedule()}
+}
+let spSyncT=0;function spSyncSoon(){if(Date.now()-spFailAt<60000)return;clearTimeout(spSyncT);spSyncT=setTimeout(spSync,1500)}
+addEventListener('online',spSyncSoon);
+
 function vMusica(){
   const s=settings();const songs=Object.entries(D.songs).map(([id,x])=>Object.assign({id},x)).filter(x=>x.title);
   const likes=x=>Object.keys(x.likes||{}).filter(k=>x.likes[k]).length;
-  let h='<section class="card"><h2>La música de Luisa</h2><p class="small muted" style="margin:0">En el Suizo se puede llevar celular o parlante chico, y elegir con qué canción nace. Acá proponen los temas entre los dos; la playlist de verdad vive en Spotify.</p></section>';
+  const on=spOn(),pl=spPlaylist(),spu=spGet('spuser');
+  let h='<section class="card"><h2>La música de Luisa</h2><p class="small muted" style="margin:0">En el Suizo se puede llevar celular o parlante chico, y elegir con qué canción nace. Acá proponen los temas entre los dos'+(SP_CLIENT?' y se pasan solos a la playlist de Spotify.':'; la playlist de verdad vive en Spotify.')+'</p></section>';
   const star=songs.find(x=>x.id===s.cancion);
   if(star)h+='<section class="card star"><h3>La canción para cuando nazca</h3><div class="t" style="font-size:1.15rem"><b>'+esc(star.title)+'</b></div><div class="muted">'+esc(star.artist||'')+'</div><div class="row" style="margin-top:8px"><a class="btn primary" href="'+esc(spotifyOk(star.link)?star.link:spotifySearch(star))+'" target="_blank" rel="noopener">'+(spotifyOk(star.link)?'Abrir en Spotify':'Buscar en Spotify')+'</a></div></section>';
-  h+='<section class="card"><h2>Playlist en Spotify</h2>';
-  if(spotifyOk(s.playlist))h+='<div class="row"><a class="btn primary grow" href="'+esc(s.playlist)+'" target="_blank" rel="noopener">Abrir la playlist</a><button class="btn ghost" data-act="plchange">Cambiar link</button></div>';
-  if(!spotifyOk(s.playlist)||musicEdit)h+='<p class="small">Uno de los dos crea la playlist en Spotify, la hace colaborativa (en la playlist: Invitar colaboradores) y le pasa el link al otro. Así los dos agregan temas desde su cuenta. Pegá el link acá para tenerlo a mano:</p><form id="plform" class="row"><label class="f grow" for="pl-url" style="font-weight:400"><span class="small">Link de la playlist</span><input id="pl-url" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/..." value="'+esc(s.playlist||'')+'"></label><button class="btn primary" type="submit">Guardar</button></form>';
-  h+='<p class="small muted" style="margin:10px 0 0">En el sanatorio puede no haber señal: si alguno tiene Spotify Premium, descarguen la playlist para escucharla sin conexión.</p></section>';
-  h+='<section class="card"><h2>Proponer un tema</h2><form id="songform" class="opts"><label class="f" for="sg-title">Tema<input id="sg-title" required autocomplete="off"></label><label class="f" for="sg-artist">Artista<input id="sg-artist" autocomplete="off"></label><label class="f" for="sg-mom">Para qué momento<select id="sg-mom">'+MOMENTS.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label class="f" for="sg-link">Link de Spotify (opcional)<input id="sg-link" type="url" inputmode="url" placeholder="Compartir > Copiar link de la canción"></label><button class="btn primary" type="submit">Agregar a la lista</button></form></section>';
+  // Spotify
+  h+='<section class="card"><h2>Spotify</h2>';
+  if(SP_CLIENT){
+    if(!on)h+='<p class="small">Conectá tu cuenta de Spotify en este celu para buscar temas y que se agreguen solos a la playlist.</p><button class="btn primary block" data-act="spconnect">Conectar Spotify</button>';
+    else h+='<div class="row"><span class="grow small">Conectado como <b>'+esc((spu&&spu.name)||'tu cuenta')+'</b></span><button class="btn ghost" data-act="spdisconnect">Desconectar</button></div>';
+  }
+  if(pl){
+    h+='<div class="row" style="margin-top:10px"><a class="btn primary grow" href="'+esc(pl.url||('https://open.spotify.com/playlist/'+pl.id))+'" target="_blank" rel="noopener">Abrir la playlist en Spotify</a></div>';
+    const pend=songs.filter(x=>x.uri&&!x.inPlaylist).length;
+    if(on&&pend)h+='<p class="small muted">'+pend+(pend===1?' tema por pasar':' temas por pasar')+' a Spotify'+(navigator.onLine?'…':' cuando vuelva la señal.')+'</p>';
+    if(pl.owner&&spu&&pl.owner!==spu.id)h+='<p class="small muted">La playlist la creó '+esc(pl.ownerName||'el otro')+'. Para que se agreguen temas desde tu cuenta, aceptá la invitación de colaborador que te manda desde Spotify.</p>';
+  }else if(on){
+    h+='<button class="btn block" style="margin-top:10px" data-act="spcreate">Crear la playlist "Llegada de Luisa" en Spotify</button><p class="small muted">Se crea privada y colaborativa en tu cuenta. Después la compartís con el otro desde Spotify: Invitar colaboradores.</p>';
+  }
+  if(spMsg)h+='<p class="small" style="color:var(--urgent)">'+esc(spMsg)+'</p>';
+  if(!pl||musicEdit)h+='<form id="plform" class="row" style="margin-top:10px"><label class="f grow" for="pl-url" style="font-weight:400"><span class="small">'+(on?'O pegá el link de una playlist que ya tengan':'Link de la playlist (si ya la crearon en Spotify)')+'</span><input id="pl-url" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/..." value="'+esc(s.playlist||'')+'"></label><button class="btn primary" type="submit">Guardar</button></form>';
+  else h+='<button class="btn ghost small" style="margin-top:6px" data-act="plchange">Cambiar de playlist</button>';
+  h+='<p class="small muted" style="margin:10px 0 0">En el sanatorio puede no haber señal: descarguen la playlist en Spotify para escucharla sin conexión.</p></section>';
+  // Proponer
+  h+='<section class="card"><h2>Proponer un tema</h2><label class="f" for="sg-mom">Para qué momento<select id="sg-mom">'+MOMENTS.map(([k,l])=>'<option value="'+k+'"'+(musicMoment===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+  if(on){
+    h+='<form id="spsearch" class="row" style="margin-top:10px"><label class="f grow" for="sp-q" style="font-weight:400"><span class="small">Buscar en Spotify</span><input id="sp-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Tema o artista" value="'+esc(spQuery)+'"></label><button class="btn primary" type="submit"'+(spBusy?' disabled':'')+'>'+(spBusy?'Buscando…':'Buscar')+'</button></form>';
+    if(spResults&&!spResults.length)h+='<p class="empty">Sin resultados.</p>';
+    if(spResults&&spResults.length)h+='<div style="margin-top:8px">'+spResults.map((t,i)=>{const img=(t.album&&t.album.images||[]).slice(-1)[0];const already=songs.some(x=>x.uri===t.uri);
+      return '<div class="song" style="grid-template-columns:48px 1fr auto;align-items:center">'+(img&&/^https:\/\//.test(img.url)?'<img src="'+esc(img.url)+'" alt="" width="48" height="48" style="border-radius:8px">':'<span></span>')+'<div><div class="t">'+esc(t.name)+'</div><div class="a">'+esc((t.artists||[]).map(a=>a.name).join(', '))+'</div></div><button class="btn'+(already?' ghost':' primary')+'" data-act="sppick" data-id="'+i+'"'+(already?' disabled':'')+'>'+(already?'Ya está':'Proponer')+'</button></div>'}).join('')+'</div>';
+    h+='<details style="margin-top:10px"><summary class="small">Agregar a mano</summary>';
+  }
+  h+='<form id="songform" class="opts" style="margin-top:10px"><label class="f" for="sg-title">Tema<input id="sg-title" required autocomplete="off"></label><label class="f" for="sg-artist">Artista<input id="sg-artist" autocomplete="off"></label><label class="f" for="sg-link">Link de Spotify (opcional)<input id="sg-link" type="url" inputmode="url" placeholder="Compartir > Copiar link de la canción"></label><button class="btn primary" type="submit">Agregar a la lista</button></form>';
+  if(on)h+='</details>';
+  h+='</section>';
   MOMENTS.forEach(([k,l])=>{const list=songs.filter(x=>(x.moment||'trabajo')===k).sort((a,b)=>likes(b)-likes(a)||(a.at<b.at?-1:1));
     h+='<section class="card"><div class="row"><h2 class="grow">'+esc(l)+'</h2><span class="pill">'+list.length+'</span></div>';
     if(!list.length)h+='<p class="empty">Todavía no hay temas para este momento.</p>';
     else h+='<div>'+list.map(x=>{const mine=!!(x.likes&&x.likes[me]);const n=likes(x);
-      return '<div class="song"><div><div class="t">'+esc(x.title)+'</div><div class="a">'+esc(x.artist||'')+(x.artist?' · ':'')+'propuso '+esc(nm(x.by))+(x.inPlaylist?' · ya está en la playlist':'')+'</div></div>'+
+      return '<div class="song"><div><div class="t">'+esc(x.title)+'</div><div class="a">'+esc(x.artist||'')+(x.artist?' · ':'')+'propuso '+esc(nm(x.by))+(x.inPlaylist?' · en la playlist':(x.uri?' · por pasar a Spotify':''))+'</div></div>'+
       '<button class="heart" aria-pressed="'+mine+'" data-act="like" data-id="'+esc(x.id)+'" aria-label="Me gusta">'+(mine?'♥':'♡')+' '+n+'</button>'+
       '<div class="acts"><a class="btn" href="'+esc(spotifyOk(x.link)?x.link:spotifySearch(x))+'" target="_blank" rel="noopener">'+(spotifyOk(x.link)?'Abrir en Spotify':'Buscar en Spotify')+'</a>'+
-      '<button class="btn ghost" data-act="inpl" data-id="'+esc(x.id)+'">'+(x.inPlaylist?'Sacar marca de playlist':'Ya la agregué a Spotify')+'</button>'+
+      (x.uri?'':'<button class="btn ghost" data-act="inpl" data-id="'+esc(x.id)+'">'+(x.inPlaylist?'Sacar marca de playlist':'Ya la agregué a Spotify')+'</button>')+
       (k==='nace'?'<button class="btn ghost" data-act="cancion" data-id="'+esc(x.id)+'">'+(s.cancion===x.id?'Es la elegida':'Elegir esta')+'</button>':'')+
       (x.by===me||!x.by?'<button class="btn ghost" data-act="delsong" data-id="'+esc(x.id)+'">Borrar</button>':'')+'</div></div>'}).join('')+'</div>';
     h+='</section>'});
+  if(songs.some(x=>x.inPlaylist&&x.uri))h+='<p class="small muted" style="text-align:center">Borrar un tema de acá no lo saca de la playlist: eso se hace en Spotify.</p>';
   return h;
 }
+let musicMoment='trabajo',spQuery='';
 let musicEdit=false;
 function vInfo(){
   let h='<div class="chips" role="group" aria-label="Secciones de la guía">'+FILES.map(x=>'<button class="chip" aria-pressed="'+(infoTab===x.id)+'" data-act="info" data-id="'+x.id+'">'+esc(x.label)+'</button>').join('')+'</div>';
@@ -625,6 +720,7 @@ function render(){
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view?'page':'false'));
   const urgent=buildAlerts().filter(a=>a.lvl==='urgent').length;const dot=$('#dotHoy');dot.hidden=!urgent;dot.textContent=urgent;
   resolveNames();
+  if(loaded&&spOn()&&!spSyncing&&Object.values(D.songs).some(x=>x.uri&&!x.inPlaylist))spSyncSoon();
   tick.need=!!(contractionsSorted().find(c=>!c.end)||(D.monitor.movement&&D.monitor.movement.startedAt&&!D.monitor.movement.endedAt)||(D.monitor.bolsa&&D.monitor.bolsa.startedAt&&!D.monitor.bolsa.endedAt));
 }
 function refreshDocChecks(){document.querySelectorAll('#doc li.task-md input').forEach(cb=>{const c=D.checks[cb.dataset.id];cb.checked=!!(c&&c.done);cb.closest('li').classList.toggle('done',cb.checked)})}
@@ -696,6 +792,17 @@ document.addEventListener('click',async e=>{
   switch(a){
     case 'close':closeSheet();break;
     case 'plchange':musicEdit=true;schedule();break;
+    case 'spconnect':spLogin();break;
+    case 'spdisconnect':spSet('sp',null);spSet('spuser',null);spResults=null;toast('Spotify desconectado en este celu');schedule();break;
+    case 'spcreate':{if(!navigator.onLine){toast('Hace falta señal');break}
+      try{const p=await sp('/me/playlists',{method:'POST',body:JSON.stringify({name:'Llegada de Luisa',public:false,collaborative:true,description:'Los temas para recibir a Luisa'})});
+        const u=spGet('spuser')||{};await put('settings','main',Object.assign({},settings(),{spPlaylist:{id:p.id,url:(p.external_urls&&p.external_urls.spotify)||('https://open.spotify.com/playlist/'+p.id),owner:(p.owner&&p.owner.id)||u.id,ownerName:u.name||nm(me)},playlist:(p.external_urls&&p.external_urls.spotify)||null}),false);
+        log('creó la playlist "Llegada de Luisa" en Spotify');toast('Playlist creada');spSyncSoon()}
+      catch(err){toast('No se pudo crear: '+err.message)}break}
+    case 'sppick':{const t=spResults&&spResults[+id];if(!t)break;const mom=($('#sg-mom')||{}).value||musicMoment;
+      const img=(t.album&&t.album.images||[]).slice(-1)[0];
+      await put('songs',uid(),{title:t.name,artist:(t.artists||[]).map(a=>a.name).join(', '),moment:mom,link:(t.external_urls&&t.external_urls.spotify)||null,uri:t.uri,img:img&&img.url||null,by:me,at:nowIso(),likes:{[me]:true},inPlaylist:false},false);
+      log('propuso "'+t.name+'" para '+(MOMENTS.find(m=>m[0]===mom)||['',''])[1].toLowerCase());toast('Propuesto');spSyncSoon();break}
     case 'drivesync':{if(!window.__fb||!window.__fb.syncDrive){toast('Primero entrá con tu cuenta de Google');break}
       if(!navigator.onLine){toast('Hace falta señal para bajar las notas');break}
       toast('Bajando las notas de Drive…');
@@ -761,16 +868,24 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('submit',async e=>{
   const f=e.target;
+  if(f.id==='spsearch'){e.preventDefault();const q=$('#sp-q').value.trim();if(!q)return;spQuery=q;
+    if(!navigator.onLine){toast('Para buscar en Spotify hace falta señal');return}
+    if(document.activeElement)document.activeElement.blur();spBusy=true;schedule();
+    try{const j=await sp('/search?'+new URLSearchParams({q,type:'track',limit:'10',market:'from_token'}));spResults=(j&&j.tracks&&j.tracks.items)||[]}
+    catch(err){spResults=null;toast('No se pudo buscar: '+err.message)}
+    spBusy=false;schedule();return}
   if(f.id==='songform'){e.preventDefault();const title=$('#sg-title').value.trim();if(!title)return;
     const link=$('#sg-link').value.trim();const mom=$('#sg-mom').value;
     if(link&&!spotifyOk(link)){toast('El link tiene que ser de Spotify (open.spotify.com)');return}
-    await put('songs',uid(),{title,artist:$('#sg-artist').value.trim(),moment:mom,link:link||null,by:me,at:nowIso(),likes:{[me]:true},inPlaylist:false},false);
+    const tm=link.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)/);
+    await put('songs',uid(),{title,artist:$('#sg-artist').value.trim(),moment:mom,link:link||null,uri:tm?'spotify:track:'+tm[1]:null,by:me,at:nowIso(),likes:{[me]:true},inPlaylist:false},false);
     log('propuso "'+title+'" para '+(MOMENTS.find(m=>m[0]===mom)||['',''])[1].toLowerCase());f.reset();if(document.activeElement)document.activeElement.blur();schedule();toast('Agregado')}
   if(f.id==='plform'){e.preventDefault();const u=$('#pl-url').value.trim();
     if(u&&!spotifyOk(u)){toast('El link tiene que ser de Spotify (open.spotify.com)');return}
     await put('settings','main',Object.assign({},settings(),{playlist:u||null}),false);musicEdit=false;log(u?'guardó el link de la playlist de Spotify':'borró el link de la playlist');if(document.activeElement)document.activeElement.blur();schedule();toast('Guardado')}
 });
 document.addEventListener('change',async e=>{const el=e.target;
+  if(el.id==='sg-mom'){musicMoment=el.value;return}
   if(el.id==='imp'&&el.files&&el.files[0]){try{const data=JSON.parse(await el.files[0].text());let n=0;
     for(const c of Object.keys(data)){if(!COLLS.includes(c))continue;for(const [id,v] of Object.entries(data[c]||{})){if(v&&typeof v==='object'){await put(c,id,v,c==='settings'?true:false);n++}}}
     log('importó un respaldo ('+n+' datos)');toast(n+' datos importados');closeSheet()}catch(err){toast('El archivo no es un respaldo válido')}return}if(el.dataset&&el.dataset.act==='bocolor'){await put('monitor','bolsa',{color:el.value});log('anotó el color del líquido: '+el.value)}});
@@ -783,6 +898,7 @@ window.addEventListener('hashchange',fromHash);fromHash();
 /* ---------- Arranque ---------- */
 (async()=>{
   loadTasks();
+  spHandleRedirect();
   try{db=await claude.use('db')}catch(e){db=null}
   try{user=await claude.use('user')}catch(e){user=null}
   if(!db){COLLS.forEach(c=>{D[c]=ls('c:'+c)||{}});loaded=true;schedule();return}
@@ -799,6 +915,7 @@ window.addEventListener('hashchange',fromHash);fromHash();
   });
 })();
 function afterLoad(){
+  spSyncSoon();
   if(me&&me!=='anon'&&canWrite){const m=D.members[me];if(!m||Date.now()-new Date(m.at)>DAY)put('members',me,{at:nowIso()},false)}
 }
 </script>
