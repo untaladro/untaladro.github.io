@@ -559,7 +559,7 @@ const MOMENTS=[['trabajo','Trabajo de parto'],['nace','Para cuando nazca'],['hab
 function spotifyOk(u){return /^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(String(u||''))}
 function spotifySearch(x){return 'https://open.spotify.com/search/'+encodeURIComponent((x.title||'')+' '+(x.artist||''))}
 /* ---------- Spotify (cada celu conecta su cuenta; la playlist es una sola, compartida) ---------- */
-const SP_CLIENT='';
+const SP_CLIENT='df19532dfc3d45709f9bcb3546fa5f4f';
 const SP_REDIRECT=location.origin+location.pathname;
 const SP_SCOPES='playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
 let spResults=null,spBusy=false,spMsg='',spSyncing=false,spFailAt=0;
