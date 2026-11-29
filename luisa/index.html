@@ -673,7 +673,7 @@ function vMusica(){
       (k==='nace'?'<button class="btn ghost" data-act="cancion" data-id="'+esc(x.id)+'">'+(s.cancion===x.id?'Es la elegida':'Elegir esta')+'</button>':'')+
       (x.by===me||!x.by?'<button class="btn ghost" data-act="delsong" data-id="'+esc(x.id)+'">Borrar</button>':'')+'</div></div>'}).join('')+'</div>';
     h+='</section>'});
-  if(songs.some(x=>x.inPlaylist&&x.uri))h+='<p class="small muted" style="text-align:center">Borrar un tema de acá no lo saca de la playlist: eso se hace en Spotify.</p>';
+  if(songs.some(x=>x.inPlaylist&&x.uri))h+='<p class="small muted" style="text-align:center">Borrar un tema de acá también lo saca de la playlist de Spotify, si tenés Spotify conectado y señal.</p>';
   return h;
 }
 let musicMoment='trabajo',spQuery='';
@@ -811,7 +811,9 @@ document.addEventListener('click',async e=>{
     case 'like':{const x=D.songs[id];if(!x)break;const l=Object.assign({},x.likes);l[me]=!l[me];await put('songs',id,{likes:l});break}
     case 'inpl':{const x=D.songs[id];if(!x)break;await put('songs',id,{inPlaylist:!x.inPlaylist});if(!x.inPlaylist)log('agregó a Spotify "'+x.title+'"');break}
     case 'cancion':{const x=D.songs[id];if(!x)break;const cur=settings().cancion;await put('settings','main',Object.assign({},settings(),{cancion:cur===id?null:id}),false);if(cur!==id)log('eligió "'+x.title+'" para cuando nazca Luisa');break}
-    case 'delsong':{const x=D.songs[id];await del('songs',id);log('sacó "'+(x&&x.title)+'" de la lista');break}
+    case 'delsong':{const x=D.songs[id];const pl=spPlaylist();
+      if(x&&x.uri&&x.inPlaylist&&pl&&spOn()&&navigator.onLine&&!Object.entries(D.songs).some(([k,y])=>k!==id&&y.uri===x.uri)){try{await sp('/playlists/'+pl.id+'/items',{method:'DELETE',body:JSON.stringify({items:[{uri:x.uri}]})})}catch(err){toast('Se sacó de la lista, pero no de Spotify: '+err.message)}}
+      await del('songs',id);log('sacó "'+(x&&x.title)+'" de la lista');break}
     case 'settings':settingsSheet();break;
     case 'call':callRaquel();break;
     case 'dial':{log('tocó llamar a '+(el.dataset.name||''));break;const num=id,who=el.dataset.name||'';
