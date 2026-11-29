@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir -p _site
           rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
+          # init.json va en el repo: Firebase solo lo sirve si se usa su Hosting.
           mkdir -p _site/__/auth _site/__/firebase
           F=https://llegada-de-luisa.firebaseapp.com
           curl -fsSL "$F/__/auth/handler" -o _site/__/auth/handler.html
@@ -29,7 +30,6 @@ jobs:
           curl -fsSL "$F/__/auth/experiments.js" -o _site/__/auth/experiments.js
           curl -fsSL "$F/__/auth/iframe" -o _site/__/auth/iframe.html
           curl -fsSL "$F/__/auth/iframe.js" -o _site/__/auth/iframe.js
-          curl -fsSL "$F/__/firebase/init.json" -o _site/__/firebase/init.json
           ls -la _site/__/auth _site/__/firebase
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
