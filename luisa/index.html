@@ -290,13 +290,13 @@ function handleWriteError(e){
 }
 window.__fbWriteErr=e=>handleWriteError(e);
 function log(text,kind){const id=uid();return put('log',id,{at:nowIso(),by:me,text,kind:kind||''},false)}
-function nm(id){if(!id)return'Alguien';if(id===me)return'Vos';if(id==='local')return'Vos';return names[id]||'Alguien'}
+function nm(id){if(!id)return'Alguien';if(id==='local')return'Vos';if(id===me)return names[me]||'Vos';return names[id]||'Alguien'}
 function nmFull(id){if(id==='both')return'Los dos';return nm(id)}
 async function resolveNames(){
   if(!user||typeof user.profiles!=='function')return;
   const ids=new Set(Object.keys(D.members));
   ['checks','tasks','log','contractions','dismissed','postcheck'].forEach(c=>Object.values(D[c]).forEach(x=>{['by','assignee','createdBy'].forEach(f=>{if(x&&x[f]&&x[f]!=='both')ids.add(x[f])})}));
-  const need=[...ids].filter(id=>!(id in names)&&id!==me);
+  ids.add(me);const need=[...ids].filter(id=>id&&!(id in names));
   if(!need.length)return;
   try{const ps=await user.profiles(need);need.forEach(id=>{names[id]=((ps&&ps[id]&&ps[id].name)||'').split(' ')[0]});schedule()}catch(e){}
 }
