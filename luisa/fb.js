@@ -6,7 +6,7 @@ import { FIREBASE_CONFIG, DRIVE_FOLDER_ID } from './config.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 // En iPhone, con la app instalada, las ventanas emergentes no vuelven: ahí se entra por redirección.
-const IOS_APP = navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches);
+const IOS_APP = navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches) || /[?&]redirect\b/.test(location.search);
 const PENDING = 'luisa:pendingSync';
 const BASE = ['familia', 'luisa'];
 const gate = document.getElementById('gate');
