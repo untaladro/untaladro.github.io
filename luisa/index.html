@@ -871,7 +871,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='spsearch'){e.preventDefault();const q=$('#sp-q').value.trim();if(!q)return;spQuery=q;
     if(!navigator.onLine){toast('Para buscar en Spotify hace falta señal');return}
     if(document.activeElement)document.activeElement.blur();spBusy=true;schedule();
-    try{const j=await sp('/search?'+new URLSearchParams({q,type:'track',limit:'10',market:'from_token'}));spResults=(j&&j.tracks&&j.tracks.items)||[]}
+    try{const j=await sp('/search?'+new URLSearchParams({q,type:'track',limit:'10',market:'AR'}));spResults=(j&&j.tracks&&j.tracks.items)||[]}
     catch(err){spResults=null;toast('No se pudo buscar: '+err.message)}
     spBusy=false;schedule();return}
   if(f.id==='songform'){e.preventDefault();const title=$('#sg-title').value.trim();if(!title)return;
