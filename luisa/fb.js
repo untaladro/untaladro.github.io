@@ -162,7 +162,8 @@ if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) {
       if (!r.ok) throw new Error('aviso ' + r.status);
       return r.json();
     }
-    window.__fb = { email: u.email, syncDrive, logout: () => signOut(auth), pushSupported, pushEnable, notify };
+    window.__fb = { email: u.email, syncDrive, logout: () => signOut(auth), pushSupported, pushEnable, notify, folderId: DRIVE_FOLDER_ID,
+      driveReady: () => !!(token && Date.now() < tokenExp), driveToken, driveDrop: () => { token = null; } };
     // Si el permiso ya estaba dado, se renueva el registro de este celu en silencio
     pushSupported().then(ok => { if (ok && Notification.permission === 'granted') pushEnable().catch(() => {}); window.__onPush && window.__onPush(ok); });
     onSnapshot(col('docs'), s => {

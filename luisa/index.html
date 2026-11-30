@@ -356,6 +356,22 @@ textarea.msg{width:100%;min-height:180px;border:1px solid var(--line);border-rad
 .incar b{display:block}
 .incar span{color:var(--fg);font-size:.85rem}
 @media (prefers-reduced-motion:reduce){.bagsvg .fill,.item,.item .ck2,.item .ck2 svg{transition:none}}
+/* Documentos: elegir de Drive, ver sin señal; accesos oficiales */
+.docrow .btn.up{border-style:dashed}
+.viewer{display:grid;gap:10px}
+.viewer img{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:var(--bg)}
+.viewer .off{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--ok);font-weight:700}
+.viewer .nooff{font-size:.82rem;color:var(--warn);font-weight:700}
+.filepick{display:grid;gap:6px}
+.filepick button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:52px;font:inherit;color:inherit}
+.filepick small{color:var(--muted);font-size:.78rem}
+.filepick .used{opacity:.6}
+.howto{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:.92rem}
+.access{display:grid;gap:8px}
+.access a{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;gap:12px;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:60px;background:var(--card)}
+.access .ic{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.78rem}
+.access b{display:block}
+.access small{color:var(--muted);font-size:.8rem;line-height:1.3;display:block}
 /* Entrada */
 .gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;place-items:center;padding:24px}
 .gate.open{display:grid}
@@ -597,7 +613,7 @@ function currentStage(){
   return p.w>=37?'espera':'prep';
 }
 function allTasks(){
-  const md=mdTasks.map(t=>{const c=D.checks[t.key]||{};return Object.assign({},t,{id:t.key,done:!!c.done,by:c.by,at:c.at,assignee:c.assignee||null,assignedBy:c.assignedBy,assignedAt:c.assignedAt,turno:c.turno||null,link:c.link||null})});
+  const md=mdTasks.map(t=>{const c=D.checks[t.key]||{};return Object.assign({},t,{id:t.key,done:!!c.done,by:c.by,at:c.at,assignee:c.assignee||null,assignedBy:c.assignedBy,assignedAt:c.assignedAt,turno:c.turno||null,link:c.link||null,fileId:c.fileId||null,fname:c.fname||null,mime:c.mime||null})});
   const own=Object.entries(D.tasks).map(([id,t])=>Object.assign({},t,{id,src:'own',stage:t.stage||'prep',due:t.due||null}));
   return md.concat(own);
 }
@@ -693,8 +709,8 @@ function taskHtml(t){
 function docsCard(fold){const ts=allTasks().filter(t=>t.src==='md'&&/documentacion/.test(t.file||''));if(!ts.length)return'';
   const ok=ts.filter(t=>t.done).length;
   const head='<span class="grow">Papeles y estudios</span><span class="pill'+(ok===ts.length?' ok':'')+'">'+ok+' de '+ts.length+'</span>';
-  return (fold?'<details class="card"><summary>'+head+'</summary>':'<section class="card"><div class="row"><h2 class="grow" style="margin:0">Papeles y estudios</h2><span class="pill'+(ok===ts.length?' ok':'')+'">'+ok+' de '+ts.length+'</span></div>')+'<p class="small muted" style="margin:8px 0 4px">Verde: lo tienen. Si cargaron el link, se abre el archivo de Drive (hace falta señal; la carpeta en papel va igual).</p>'+
-    ts.map(t=>'<div class="docrow'+(t.done?' ok':'')+'"><span class="st" aria-label="'+(t.done?'Lo tienen':'Falta')+'"></span><button class="tbtn tx" style="padding:4px 0;min-height:44px" data-act="assign" data-id="'+esc(t.id)+'" data-src="md">'+esc(shortTitle(t.text))+'<small>'+esc(t.section?t.section+' · ':'')+(t.done?'Lo tienen':'Falta')+(t.turno&&!t.done?' · turno '+esc(fmtTurno(t.turno)):'')+'</small></button>'+(safeUrl(t.link)?'<a class="btn" href="'+esc(t.link)+'" target="_blank" rel="noopener">Abrir</a>':'<span></span>')+'</div>').join('')+(fold?'</details>':'</section>')}
+  return (fold?'<details class="card"><summary>'+head+'</summary>':'<section class="card"><div class="row"><h2 class="grow" style="margin:0">Papeles y estudios</h2><span class="pill'+(ok===ts.length?' ok':'')+'">'+ok+' de '+ts.length+'</span></div>')+'<p class="small muted" style="margin:8px 0 4px">Verde: lo tienen. Los archivos van en la carpeta Luisa / Documentos de Drive; con Elegir archivo queda asociado para los dos, y cada celu guarda una copia para verla sin señal. La carpeta en papel va igual.</p>'+
+    ts.map(t=>'<div class="docrow'+(t.done?' ok':'')+'"><span class="st" aria-label="'+(t.done?'Lo tienen':'Falta')+'"></span><button class="tbtn tx" style="padding:4px 0;min-height:44px" data-act="assign" data-id="'+esc(t.id)+'" data-src="md">'+esc(shortTitle(t.text))+'<small>'+esc(t.section?t.section+' · ':'')+(t.done?'Lo tienen':'Falta')+(t.turno&&!t.done?' · turno '+esc(fmtTurno(t.turno)):'')+'</small></button>'+(t.fileId?'<button class="btn" data-act="docview" data-id="'+esc(t.id)+'">Ver</button>':'<button class="btn up" data-act="docpick" data-id="'+esc(t.id)+'">Elegir archivo</button>')+'</div>').join('')+accessHtml()+(fold?'</details>':'</section>')}
 function bagsReady(){return (D.settings.bags)||{}}
 function backHtml(){return '<button class="back" data-act="go:hoy">← Hoy</button>'}
 function bagStats(){const out={};allTasks().filter(t=>t.bag).forEach(t=>{const b=out[t.bag]||(out[t.bag]={n:0,d:0});b.n++;if(t.done)b.d++});return out}
@@ -1310,6 +1326,55 @@ function vFamilia(){const st=currentStage();const f=famData();
 function famMsgSheet(k){const P=FAM_PRESETS.find(x=>x[0]===k);if(!P)return;const txt=P[3](famData());
   openSheet('<h2 id="sheetTitle">'+esc(P[1])+'</h2><p class="small muted" style="margin:0">Podés cambiar el texto antes de mandarlo.</p><textarea class="msg" id="fam-msg">'+esc(txt)+'</textarea><div class="grid2"><button class="btn primary" data-act="famwa" data-id="'+esc(P[1])+'">WhatsApp</button><button class="btn" data-act="famcopy" data-id="msg">Copiar</button></div><button class="btn ghost" data-act="close">Cerrar</button>','#fam-msg')}
 
+
+/* ---------- Documentos: se suben con la app de Drive a Luisa / Documentos; acá se asocian y se guardan para ver sin señal ---------- */
+const PREPAGAS=[
+  ['Swiss Medical','SM','https://www.swissmedical.com.ar','Credencial digital y token; su app los muestra también sin señal'],
+  ['OSDE','OS','https://www.osde.com.ar/credencial-digital-osde','Credencial digital y cartilla, en la app OSDE']];
+function accessHtml(){return '<p class="glabel" style="margin:14px 2px 6px">Credenciales oficiales</p><div class="access">'+
+  PREPAGAS.map(([n,ic,u,d])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><span class="ic">'+ic+'</span><span><b>'+esc(n)+'</b><small>'+esc(d)+'</small></span>'+IC.chev+'</a>').join('')+
+  '<a href="https://mi.argentina.gob.ar" target="_blank" rel="noopener"><span class="ic">AR</span><span><b>Mi Argentina</b><small>DNI digital. Después del nacimiento, el de Luisa aparece en Hijos asociados.</small></span>'+IC.chev+'</a></div>'}
+const idb={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('luisa-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async get(k){try{const db=await this.open();return await new Promise(r=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}},
+  async put(k,v){try{const db=await this.open();return await new Promise(r=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(v,k);tx.oncomplete=()=>r(true);tx.onerror=()=>r(false)})}catch(e){return false}}};
+function driveFiles(){return ((D.settings.docfiles||{}).files)||[]}
+function docList(){return allTasks().filter(t=>t.src==='md'&&/documentacion/.test(t.file||''))}
+async function driveFetch(url){const t=await window.__fb.driveToken();const r=await fetch(url,{headers:{Authorization:'Bearer '+t}});
+  if(r.status===401){window.__fb.driveDrop();throw new Error('el permiso de Drive venció, probá de nuevo')}if(!r.ok)throw new Error('Drive respondió '+r.status);return r}
+async function docsSync(){if(!window.__fb||!window.__fb.driveReady())return null;
+  const q=encodeURIComponent("'"+window.__fb.folderId+"' in parents and name='Documentos' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const fj=await (await driveFetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true')).json();
+  const folder=fj.files&&fj.files[0];if(!folder)return {n:0,k:0};
+  const q2=encodeURIComponent("'"+folder.id+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'");
+  const j=await (await driveFetch('https://www.googleapis.com/drive/v3/files?q='+q2+'&orderBy=name&pageSize=200&fields=files(id,name,mimeType,modifiedTime,webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true')).json();
+  const files=(j.files||[]).map(f=>({id:f.id,name:f.name,mime:f.mimeType,mod:f.modifiedTime,link:f.webViewLink||null}));
+  await put('settings','docfiles',{files,folder:folder.id,at:nowIso(),by:me},false);
+  let k=0;for(const f of files){const c=await idb.get(f.id);if(c&&c.mod===f.mod)continue;
+    try{const gdoc=/^application\/vnd\.google-apps/.test(f.mime);
+      const r=await driveFetch('https://www.googleapis.com/drive/v3/files/'+f.id+(gdoc?'/export?mimeType=application/pdf':'?alt=media&supportsAllDrives=true'));
+      await idb.put(f.id,{blob:await r.blob(),mime:gdoc?'application/pdf':f.mime,name:f.name,mod:f.mod});k++}catch(e){}}
+  return {n:files.length,k}}
+function docPickSheet(id){const t=findTask(id,'md');if(!t)return;const F=driveFiles();const used=new Set(docList().filter(x=>x.fileId).map(x=>x.fileId));
+  let h='<h2 id="sheetTitle">'+esc(shortTitle(t.text))+'</h2>';
+  if(F.length)h+='<p class="small muted" style="margin:0">¿Cuál de los archivos de Luisa / Documentos es?</p><div class="filepick">'+F.map(f=>'<button class="'+(used.has(f.id)?'used':'')+'" data-act="doclink" data-id="'+esc(id)+'" data-f="'+esc(f.id)+'"><span>'+esc(f.name)+'<br><small>'+(used.has(f.id)?'Ya asociado a otro papel':esc(fmtWhen(f.mod)))+'</small></span>'+IC.chev+'</button>').join('')+'</div>';
+  h+='<p class="glabel" style="margin:8px 0 0">'+(F.length?'¿No está?':'Para subirlo')+'</p><ol class="howto"><li>En la app de Google Drive, abrí la carpeta <b>Luisa / Documentos</b>.</li><li>Tocá <b>+</b> y <b>Escanear</b> (o Subir, si ya es un PDF). Ponele un nombre claro, por ejemplo "Credencial OSDE Camila".</li><li>Volvé acá y tocá <b>Buscar archivos nuevos</b>.</li></ol>';
+  h+='<button class="btn primary block" data-act="docrefresh" data-id="'+esc(id)+'">Buscar archivos nuevos</button><button class="btn ghost block" data-act="close">Cerrar</button>';
+  openSheet(h)}
+async function docRefresh(id){if(!window.__fb||!window.__fb.driveToken){toast('Primero entrá con tu cuenta de Google');return}
+  if(!navigator.onLine){toast('Para buscar en Drive hace falta señal');return}
+  if(!window.__fb.driveReady()){toast('Google pide permiso para leer la carpeta. Después tocá de nuevo.');try{await window.__fb.driveToken()}catch(e){toast('No se pudo: '+e.message);return}}
+  try{toast('Buscando en Drive…');const r=await docsSync();if(!r){toast('Tocá de nuevo: falta el permiso de Google');return}
+    toast(r.n+(r.n===1?' archivo':' archivos')+' en Documentos'+(r.k?', '+r.k+' guardados en este celu':''));if(id)docPickSheet(id)}catch(e){toast('No se pudo: '+e.message)}}
+async function docView(id){const t=findTask(id,'md');if(!t||!t.fileId)return;
+  let c=await idb.get(t.fileId);
+  if(!c&&navigator.onLine&&window.__fb&&window.__fb.driveReady()){try{await docsSync();c=await idb.get(t.fileId)}catch(e){}}
+  const url=c?URL.createObjectURL(c.blob):null;const isImg=c&&/^image\//.test(c.mime||'');
+  let h='<h2 id="sheetTitle">'+esc(shortTitle(t.text))+'</h2><div class="viewer"><p class="small muted" style="margin:0">'+esc(t.fname||'')+'</p>';
+  if(c)h+='<span class="off">● Guardado en este celu: se ve sin señal</span>'+(isImg?'<img src="'+url+'" alt="'+esc(shortTitle(t.text))+'">':'<a class="btn primary block" href="'+url+'" target="_blank" rel="noopener">Abrir el PDF</a>');
+  else h+='<span class="nooff">Todavía no está guardado en este celu.</span><p class="small" style="margin:0">Con señal: Ajustes > Actualizar desde Drive, y quedan guardados todos.</p>';
+  h+=(safeUrl(t.link)?'<a class="btn block" href="'+esc(t.link)+'" target="_blank" rel="noopener">Abrir en Drive</a>':'')+'<button class="btn block" data-act="docpick" data-id="'+esc(id)+'">Cambiar el archivo</button><button class="btn ghost block" data-act="close">Cerrar</button></div>';
+  openSheet(h)}
+
 /* ---------- Gestos ---------- */
 // Tareas: deslizar a la derecha marca hecha o pendiente; a la izquierda, "me encargo yo"
 let sw=null,swAt=0;
@@ -1452,7 +1517,7 @@ document.addEventListener('click',async e=>{
     case 'drivesync':{if(!window.__fb||!window.__fb.syncDrive){toast('Primero entrá con tu cuenta de Google');break}
       if(!navigator.onLine){toast('Hace falta señal para bajar las notas');break}
       toast('Bajando las notas de Drive…');
-      window.__fb.syncDrive().then(n=>{toast(n+' archivos actualizados');log('actualizó las notas desde Drive');closeSheet()}).catch(err=>toast('No se pudo actualizar: '+((err&&err.message)||err)));break}
+      window.__fb.syncDrive().then(async n=>{let r=null;try{r=await docsSync()}catch(err){}toast(n+' notas actualizadas'+(r&&r.n?' · '+r.n+' documentos, '+(r.k?r.k+' nuevos guardados en este celu':'todos ya guardados'):''));log('actualizó las notas desde Drive');closeSheet()}).catch(err=>toast('No se pudo actualizar: '+((err&&err.message)||err)));break}
     case 'logout':if(window.__fb&&window.__fb.logout)window.__fb.logout();break;
     case 'songmenu':songSheet(id);break;
     case 'songmove':closeSheet();await moveSong(id,el.dataset.m);break;
@@ -1463,6 +1528,12 @@ document.addEventListener('click',async e=>{
     case 'famwa':{const t=($('#fam-msg')||{}).value||'';window.open(waHref(t),'_blank','noopener');log('mandó a la familia: '+id);closeSheet();break}
     case 'famsent':log('mandó a la familia '+id);break;
     case 'famcopy':{const t=id==='faq'?famFaq():(($('#fam-msg')||{}).value||'');try{await navigator.clipboard.writeText(t);toast('Copiado: pegalo en el grupo')}catch(err){toast('No se pudo copiar')}break}
+    case 'docpick':docPickSheet(id);break;
+    case 'docrefresh':docRefresh(id);break;
+    case 'docview':docView(id);break;
+    case 'doclink':{const t=findTask(id,'md');const f=driveFiles().find(x=>x.id===el.dataset.f);if(!t||!f)break;
+      const c=D.checks[id]||{};await put('checks',id,{text:t.text,file:t.file,fileId:f.id,fname:f.name,mime:f.mime,link:f.link,done:true,by:c.done?c.by:me,at:c.done?c.at:nowIso()});
+      vib([15,30,15]);log('asoció "'+f.name+'" a '+shortTitle(t.text));closeSheet();toast('Listo: '+shortTitle(t.text));break}
     case 'bagsel':bagSel=id;schedule();break;
     case 'bagopen':bagSel=id;view='bolsos';location.hash='bolsos';window.scrollTo(0,0);schedule();break;
     case 'bagitem':{const t=findTask(id,el.dataset.src);if(!t)break;const on=!t.done;vib(on?[15,30,15]:15);await setDone(t,on);log((on?'guardó ':'sacó ')+'"'+shortTitle(t.text)+'" '+(on?'en':'de')+' '+bagLabel(t.bag).toLowerCase().replace(/^sala/,'lo de la sala'));
