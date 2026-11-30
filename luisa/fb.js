@@ -45,7 +45,9 @@ if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) {
   const ref = (c, id) => doc(fs, ...BASE, c, String(id));
   const mapErr = e => ({ code: e && e.code === 'permission-denied' ? 'permission_denied' : (e && e.code) || 'error', message: e && e.message });
   // Escrituras: sin señal quedan en el celu y se mandan al volver; no se espera la confirmación del servidor.
-  const write = p => { p.catch(e => { window.__fbWriteErr ? window.__fbWriteErr(mapErr(e)) : console.warn(e); }); return Promise.resolve(); };
+  let pending = 0;
+  const bump = n => { pending = Math.max(0, pending + n); window.__onPending && window.__onPending(pending); };
+  const write = p => { bump(1); p.then(() => bump(-1), e => { bump(-1); window.__fbWriteErr ? window.__fbWriteErr(mapErr(e)) : console.warn(e); }); return Promise.resolve(); };
   function wrap(q, c) {
     return {
       orderBy: (f, d) => wrap(query(q, orderBy(f, d)), c),
