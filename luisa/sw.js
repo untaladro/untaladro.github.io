@@ -1,5 +1,5 @@
 // Guarda la app en el celu para que abra sin señal. Los datos los guarda Firebase aparte.
-const V = 'luisa-v16';
+const V = 'luisa-v17';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const SHELL = ['./', './index.html', './fb.js', './config.js', './manifest.webmanifest', './icon-192.png', './icon-180.png', './favicon-32.png',
   'https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js',

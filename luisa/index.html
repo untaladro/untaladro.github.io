@@ -315,6 +315,47 @@ textarea.msg{width:100%;min-height:180px;border:1px solid var(--line);border-rad
 .docrow .btn{min-height:44px;padding:6px 12px;font-size:.88rem}
 .bagready{min-height:44px;border-radius:999px;border:1px dashed var(--line);background:transparent;padding:6px 12px;font-weight:700;font-size:.85rem;color:var(--muted)}
 .bagready[aria-pressed="true"]{border-style:solid;border-color:transparent;background:var(--ok-soft);color:var(--ok)}
+/* Bolsos: cada uno se ve como un bolso que se llena */
+.bagsum{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.bagsum .big{font-family:var(--display);font-size:1.6rem;line-height:1.1}
+.bagsum .car{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.bagsum .car.ok{background:var(--ok-soft);color:var(--ok)}
+.bagsum .car svg{width:30px;height:30px}
+.baggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bagtile{position:relative;display:grid;justify-items:center;gap:4px;padding:14px 8px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:inherit;text-align:center;min-height:168px}
+.bagtile[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.bagtile .nm{font-weight:700;font-size:1rem;line-height:1.2}
+.bagtile .st{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bagtile.full .st{color:var(--accent);font-weight:700}
+.bagtile.car .st{color:var(--ok);font-weight:700}
+.bagsvg{width:76px;height:76px;color:var(--muted)}
+.bagtile.full .bagsvg,.bagtile[aria-pressed="true"] .bagsvg{color:var(--accent)}
+.bagtile.car .bagsvg{color:var(--ok)}
+.bagsvg .fill{transition:y .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1)}
+.bagmini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bagmini button{display:grid;justify-items:center;gap:2px;border:0;background:transparent;padding:4px 0;color:inherit;min-height:44px}
+.bagmini .bagsvg{width:48px;height:48px}
+.bagmini .nm{font-size:.74rem;font-weight:700}
+.bagmini .st{font-size:.7rem;color:var(--muted)}
+.bagmini .car .bagsvg{color:var(--ok)}.bagmini .car .st{color:var(--ok);font-weight:700}
+.bagdet h2{display:flex;align-items:center;gap:10px}
+.items{display:grid;gap:6px;margin-top:6px}
+.item{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;min-height:56px;color:inherit;font:inherit;transition:background .2s,border-color .2s}
+.item .ck2{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;transition:background .2s,border-color .2s,transform .2s}
+.item .ck2 svg{width:16px;height:16px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.2,1.6,.4,1)}
+.item .t{line-height:1.3}
+.item .w{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}
+.item[aria-pressed="true"]{background:var(--bg);border-color:transparent}
+.item[aria-pressed="true"] .ck2{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.item[aria-pressed="true"] .ck2 svg{opacity:1;transform:scale(1)}
+.item[aria-pressed="true"] .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.packedlbl{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:12px 2px 0}
+.closebag{display:grid;gap:8px;margin-top:14px}
+.incar{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--ok-soft);color:var(--ok);border-radius:14px;padding:12px 14px}
+.incar svg{width:30px;height:30px}
+.incar b{display:block}
+.incar span{color:var(--fg);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){.bagsvg .fill,.item,.item .ck2,.item .ck2 svg{transition:none}}
 /* Entrada */
 .gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;place-items:center;padding:24px}
 .gate.open{display:grid}
@@ -698,9 +739,7 @@ function vHoy(){
     h+='<section class="card"><div class="row"><h2 class="grow">Lo próximo</h2><button class="btn ghost small" data-act="go:etapas">Todo</button></div>';
     h+=list.length?'<ul class="tasks">'+list.map(taskHtml).join('')+'</ul>':'<p class="empty">Nada con fecha encima. Lo demás está en Etapas, a su ritmo.</p>';
     h+='</section>';
-    const B=bagStats();const names2=Object.keys(B);
-    if(names2.length){const tot=names2.reduce((a,k)=>a+B[k].n,0),dn=names2.reduce((a,k)=>a+B[k].d,0);
-      h+='<section class="card"><div class="row"><h2 class="grow">Bolsos</h2><span class="pill'+(dn===tot?' ok':'')+'">'+dn+' de '+tot+'</span></div>'+names2.map(k=>'<div class="bagrow"><span class="small">'+esc(k.replace(/^Bolso (de |del )?/i,'').replace(/^./,c=>c.toUpperCase()))+(bagsReady()[k]&&bagsReady()[k].ready?' · <b style="color:var(--ok)">en el auto</b>':'')+'</span><span class="small muted">'+B[k].d+'/'+B[k].n+'</span><span class="bar"><i style="width:'+Math.round(B[k].d/B[k].n*100)+'%"></i></span></div>').join('')+'<button class="btn block" style="margin-top:8px" data-act="go:bolsos">Armar los bolsos</button></section>'}
+    h+=bagMini();
   }else if(st==='clinica'){
     const ts=allTasks().filter(t=>t.stage==='clinica');
     if(ts.length)h+='<section class="card"><div class="row"><h2 class="grow">En el sanatorio</h2><span class="pill">'+ts.filter(t=>t.done).length+' de '+ts.length+'</span></div><ul class="tasks">'+ts.map(taskHtml).join('')+'</ul></section>';
@@ -714,16 +753,46 @@ function vHoy(){
   h+='<p class="sync">'+syncText()+'</p>';
   return h;
 }
+const BAG_LABEL={'Bolso de Camila':'Camila','Bolso del acompañante':'Acompañante','Bolso de Luisa':'Luisa','Para la sala de partos':'Sala de partos'};
+function bagLabel(g){return BAG_LABEL[g]||g.replace(/^Bolso (de |del )?/i,'').replace(/^./,c=>c.toUpperCase())}
+const CAR_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="17" r="1.8"/><circle cx="16" cy="17" r="1.8"/></svg>';
+let bagUid=0;
+function bagSvg(p,closed){const id='bc'+(++bagUid);const h=Math.round(36*p);
+  return '<svg class="bagsvg" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="'+id+'"><rect x="11" y="22" width="42" height="36" rx="8"/></clipPath></defs>'+
+    '<path d="M23 22v-5a9 9 0 0 1 18 0v5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>'+
+    '<rect class="fill" clip-path="url(#'+id+')" x="11" y="'+(58-h)+'" width="42" height="'+h+'" fill="currentColor" opacity="'+(closed?'.9':'.5')+'"/>'+
+    '<rect x="11" y="22" width="42" height="36" rx="8" fill="none" stroke="currentColor" stroke-width="3.2"/>'+
+    (closed?'<path d="M17 30h30" stroke="var(--card)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 3"/><path d="M25 40l5 5 10-10" fill="none" stroke="var(--card)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>':
+      '<path d="M17 30h30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3" opacity=".6"/>')+'</svg>'}
+function bagGroups(){const groups={};allTasks().filter(t=>t.bag).forEach(t=>{(groups[t.bag]=groups[t.bag]||[]).push(t)});const ord=Object.keys(BAG_LABEL);const out={};Object.keys(groups).sort((a,b)=>(ord.indexOf(a)+99)%99-(ord.indexOf(b)+99)%99).forEach(k=>out[k]=groups[k]);return out}
+function bagState(g,list){const d=list.filter(t=>t.done).length,n=list.length;const r=bagsReady()[g];const car=!!(r&&r.ready);
+  return {d,n,p:n?d/n:0,car,full:d===n&&n>0,r,txt:car?'En el auto':d===n&&n?'Listo para cerrar':d?d+' de '+n+' adentro':'Sin empezar'}}
+let bagSel=null;
 function vBolsos(){
-  const ts=allTasks().filter(t=>t.bag);const groups={};ts.forEach(t=>{(groups[t.bag]=groups[t.bag]||[]).push(t)});
-  let h=backHtml()+'<section class="card"><h2>Bolsos</h2><p class="small muted" style="margin:0">Mochilas o bolsos flexibles, no valijas con rueditas: no entran en los lockers. Lo que marca uno lo ve el otro.</p></section>';
-  const BR=bagsReady();
-  Object.entries(groups).forEach(([g,list])=>{const d=list.filter(t=>t.done).length;const r=BR[g];
-    h+='<section class="card"><div class="row"><h2 class="grow">'+esc(g)+'</h2><span class="pill'+(d===list.length?' ok':'')+'">'+d+' de '+list.length+'</span></div><div class="row" style="margin:6px 0 2px"><button class="bagready" aria-pressed="'+!!(r&&r.ready)+'" data-act="bagready" data-id="'+esc(g)+'">'+(r&&r.ready?'✓ Cerrado y en el auto':'¿Cerrado y en el auto?')+'</button>'+(r&&r.ready?'<span class="small muted">'+esc(nm(r.by))+' · '+esc(fmtWhen(r.at))+'</span>':'')+'</div><ul class="tasks">'+list.map(taskHtml).join('')+'</ul></section>'});
+  const G=bagGroups();const keys=Object.keys(G);
+  let h=backHtml();
+  if(!keys.length)return h+'<section class="card"><p class="empty">Todavía no se bajaron las notas de Drive.</p></section>';
+  if(!bagSel||!G[bagSel])bagSel=keys.find(k=>!bagState(k,G[k]).car)||keys[0];
+  const S=keys.map(k=>[k,bagState(k,G[k])]);const inCar=S.filter(([,x])=>x.car).length;
+  h+='<section class="card bagsum"><span class="car'+(inCar===keys.length?' ok':'')+'">'+CAR_SVG+'</span><div><div class="big">'+(inCar===keys.length?'Todo en el auto':inCar+' de '+keys.length+' en el auto')+'</div><p class="small muted" style="margin:2px 0 0">Mochilas o bolsos flexibles, no valijas con rueditas: no entran en los lockers.</p></div></section>';
+  h+='<div class="baggrid" role="group" aria-label="Bolsos">'+S.map(([k,x])=>'<button class="bagtile'+(x.car?' car':x.full?' full':'')+'" aria-pressed="'+(k===bagSel)+'" data-act="bagsel" data-id="'+esc(k)+'">'+bagSvg(x.p,x.car)+'<span class="nm">'+esc(bagLabel(k))+'</span><span class="st">'+esc(x.txt)+'</span></button>').join('')+'</div>';
+  const list=G[bagSel],x=bagState(bagSel,list);
+  const item=t=>'<button class="item" aria-pressed="'+t.done+'" data-act="bagitem" data-id="'+esc(t.id)+'" data-src="'+t.src+'"><span class="ck2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="t">'+esc(shortTitle(t.text))+(t.done&&t.by?'<span class="w">'+esc(nm(t.by))+'</span>':'')+'</span></button>';
+  const todo=list.filter(t=>!t.done),done=list.filter(t=>t.done);
+  h+='<section class="card bagdet"><h2>'+esc(bagLabel(bagSel))+'<span class="pill'+(x.car?' ok':'')+'" style="margin-left:auto">'+x.d+' de '+x.n+'</span></h2>';
+  if(x.car)h+='<div class="incar">'+CAR_SVG+'<div><b>Cerrado y en el auto</b><span>'+esc(nm(x.r.by))+' · '+esc(fmtWhen(x.r.at))+'</span></div></div>';
+  else h+='<p class="small muted" style="margin:0">Tocá cada cosa cuando la guardes.</p>';
+  if(todo.length)h+='<div class="items">'+todo.map(item).join('')+'</div>';
+  if(done.length)h+='<p class="packedlbl">Ya adentro</p><div class="items">'+done.map(item).join('')+'</div>';
+  h+='<div class="closebag">'+(x.car?'<button class="btn ghost block" data-act="bagready" data-id="'+esc(bagSel)+'">Lo abrimos de nuevo</button>':
+    '<button class="btn '+(x.full?'primary':'')+' block" data-act="bagready" data-id="'+esc(bagSel)+'">'+CAR_SVG.replace('<svg ','<svg width="22" height="22" ')+(x.full?'Cerrarlo y llevarlo al auto':'Cerrarlo igual y llevarlo al auto')+'</button>')+'</div></section>';
   h+=docsCard();
-  if(!ts.length)h+='<section class="card"><p class="empty">Todavía no se bajaron las notas de Drive.</p></section>';
   return h;
 }
+function bagMini(){const G=bagGroups();const keys=Object.keys(G);if(!keys.length)return'';
+  const S=keys.map(k=>[k,bagState(k,G[k])]);const inCar=S.filter(([,x])=>x.car).length;
+  return '<section class="card"><div class="row"><h2 class="grow">Bolsos</h2><span class="pill'+(inCar===keys.length?' ok':'')+'">'+inCar+' de '+keys.length+' en el auto</span></div><div class="bagmini">'+
+    S.map(([k,x])=>'<button class="'+(x.car?'car':'')+'" data-act="bagopen" data-id="'+esc(k)+'" aria-label="'+esc(bagLabel(k)+': '+x.txt)+'">'+bagSvg(x.p,x.car)+'<span class="nm">'+esc(bagLabel(k))+'</span><span class="st">'+(x.car?'En el auto':x.d+'/'+x.n)+'</span></button>').join('')+'</div></section>'}
 /* ---------- Pantalla de parto ---------- */
 function contactBy(role){return Object.values(D.contacts).find(c=>c.role===role)}
 function rulePattern(){
@@ -1394,8 +1463,13 @@ document.addEventListener('click',async e=>{
     case 'famwa':{const t=($('#fam-msg')||{}).value||'';window.open(waHref(t),'_blank','noopener');log('mandó a la familia: '+id);closeSheet();break}
     case 'famsent':log('mandó a la familia '+id);break;
     case 'famcopy':{const t=id==='faq'?famFaq():(($('#fam-msg')||{}).value||'');try{await navigator.clipboard.writeText(t);toast('Copiado: pegalo en el grupo')}catch(err){toast('No se pudo copiar')}break}
-    case 'bagready':{const B=Object.assign({},bagsReady());const was=B[id]&&B[id].ready;B[id]={ready:!was,by:me,at:nowIso()};await put('settings','bags',B,false);vib(20);log((was?'abrió de nuevo ':'cerró y dejó en el auto ')+'"'+id+'"');
-      toast(was?'"'+id+'" vuelve a estar abierto':'"'+id+'" listo para salir',async()=>{const C=Object.assign({},bagsReady());C[id]={ready:!!was,by:me,at:nowIso()};await put('settings','bags',C,false)});break}
+    case 'bagsel':bagSel=id;schedule();break;
+    case 'bagopen':bagSel=id;view='bolsos';location.hash='bolsos';window.scrollTo(0,0);schedule();break;
+    case 'bagitem':{const t=findTask(id,el.dataset.src);if(!t)break;const on=!t.done;vib(on?[15,30,15]:15);await setDone(t,on);log((on?'guardó ':'sacó ')+'"'+shortTitle(t.text)+'" '+(on?'en':'de')+' '+bagLabel(t.bag).toLowerCase().replace(/^sala/,'lo de la sala'));
+      const G=bagGroups()[t.bag]||[];if(on&&G.length&&G.every(x=>x.done)&&!(bagsReady()[t.bag]||{}).ready)toast(bagLabel(t.bag)+': está todo. Cuando lo cierren, tocá "Cerrarlo y llevarlo al auto".');
+      else toast(on?'Adentro: '+shortTitle(t.text):'Afuera: '+shortTitle(t.text),()=>setDone(t,!on));break}
+    case 'bagready':{const B=Object.assign({},bagsReady());const was=B[id]&&B[id].ready;B[id]={ready:!was,by:me,at:nowIso()};await put('settings','bags',B,false);vib(20);log((was?'abrió de nuevo el bolso de ':'cerró y dejó en el auto el bolso de ')+bagLabel(id));
+      toast(was?bagLabel(id)+': abierto de nuevo':bagLabel(id)+': cerrado y en el auto',async()=>{const C=Object.assign({},bagsReady());C[id]={ready:!!was,by:me,at:nowIso()};await put('settings','bags',C,false)});break}
     case 'taskextra':{const src=el.dataset.src;const t=findTask(id,src);if(!t)break;const tv=$('#t-turno').value;const lv=$('#t-link').value.trim();
       if(lv&&!safeUrl(lv)){toast('El link tiene que empezar con https://');break}
       const patch={turno:tv?new Date(tv).toISOString():null,link:lv||null};
