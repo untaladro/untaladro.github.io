@@ -9,3 +9,6 @@ export const FIREBASE_CONFIG = {
 };
 // Carpeta "Luisa" de Google Drive, de donde se bajan las notas.
 export const DRIVE_FOLDER_ID = '1oX940qofL6m0iswXZgPNMGr_rttLmTaV';
+// Avisos al otro celu: clave pública de web push y dirección de la función que los manda.
+export const VAPID_KEY = 'BAfvYR2CrSBD7-qbTVPIjQ0fOabt67iQWiX2cftHOh51UOAdxCuQTVLB7QXdlWW6_V-o2xcrK6o9PKKm0M61kN0';
+export const PUSH_URL = '';

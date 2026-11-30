@@ -2,7 +2,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, reauthenticateWithPopup, reauthenticateWithRedirect } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { FIREBASE_CONFIG, DRIVE_FOLDER_ID } from './config.js';
+import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
+import { FIREBASE_CONFIG, DRIVE_FOLDER_ID, VAPID_KEY, PUSH_URL } from './config.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
 // En iPhone, con la app instalada, las ventanas emergentes no vuelven: ahí se entra por redirección.
@@ -140,7 +141,28 @@ if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) {
     if (res && res.code === 'permission-denied') { showGate('La cuenta ' + u.email + ' no tiene acceso a esta app.', false, true); return; }
     started = true;
     hideGate();
-    window.__fb = { email: u.email, syncDrive, logout: () => signOut(auth) };
+    // Avisos: registrar este celu y mandar avisos al otro
+    async function pushSupported() { try { return !!PUSH_URL && 'Notification' in window && 'serviceWorker' in navigator && await isSupported(); } catch (e) { return false; } }
+    async function pushEnable() {
+      if (Notification.permission !== 'granted') throw new Error('No hay permiso para mostrar avisos');
+      const reg = await navigator.serviceWorker.ready;
+      const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+      if (!token) throw new Error('No se pudo registrar este celu');
+      let h = 0; for (let i = 0; i < token.length; i++) h = (h * 31 + token.charCodeAt(i)) | 0;
+      await setDoc(ref('push', u.uid + '_' + (h >>> 0).toString(36)), { uid: u.uid, token, ua: navigator.userAgent.slice(0, 140), at: new Date().toISOString() });
+      try { localStorage.setItem('luisa:push', '1'); } catch (e) {}
+      return true;
+    }
+    async function notify(p) {
+      if (!PUSH_URL) return { sent: 0 };
+      const t = await auth.currentUser.getIdToken();
+      const r = await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(p) });
+      if (!r.ok) throw new Error('aviso ' + r.status);
+      return r.json();
+    }
+    window.__fb = { email: u.email, syncDrive, logout: () => signOut(auth), pushSupported, pushEnable, notify };
+    // Si el permiso ya estaba dado, se renueva el registro de este celu en silencio
+    pushSupported().then(ok => { if (ok && Notification.permission === 'granted') pushEnable().catch(() => {}); window.__onPush && window.__onPush(ok); });
     onSnapshot(col('docs'), s => {
       const m = {};
       s.docs.forEach(d => { const x = d.data(); m[x.name || d.id] = x; });

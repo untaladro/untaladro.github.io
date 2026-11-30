@@ -527,6 +527,7 @@ function vHoy(){
   else h+='<h3>Fecha probable</h3><div class="big">Sin cargar</div><p class="small muted">Cargala en Ajustes para ver la semana y los avisos.</p><button class="btn primary" data-act="settings">Cargar fecha</button>';
   h+='</section>';
   const A=buildAlerts();
+  if(pushOk&&!pushOn()&&!D.dismissed['push-'+me])A.push({id:'push-'+me,lvl:'info',t:'Activá los avisos en este celu',b:'Así te enterás al instante si el otro marca que arrancó, aunque tengas la app cerrada.',acts:[['pushon','Activar avisos']],dismiss:true});
   if(A.length)h+='<section class="alerts" aria-label="Avisos">'+A.map(alertHtml).join('')+'</section>';
   // Acciones grandes, según el momento
   const next={prep:['to:trabajo','Arrancó el trabajo de parto'],espera:['to:trabajo','Arrancó el trabajo de parto'],trabajo:['to:clinica','Nos internamos'],clinica:[s.birthAt?'to:casa':'birth',s.birthAt?'Nos dieron el alta':'Nació Luisa'],casa:null}[st];
@@ -582,6 +583,10 @@ function waArranco(){const s=settings();const c=contractionStats(60);const rq=D.
   return 'Arrancó el trabajo de parto'+(s.stageAt?' (desde las '+fmtTime(s.stageAt)+')':'')+'. '+(c.int?'Contracciones cada '+mmss(c.int)+' min, de unos '+Math.round((c.dur||0)/1000)+' segundos.':'Estamos registrando las contracciones.')+' '+(called?'Ya hablamos con Raquel.':'Todavía no llamamos a Raquel.')+'\nSeguilo en la app: '+appUrl()}
 function contrButton(){const open=contractionsSorted().find(c=>!c.end);
   return '<button class="timerbtn'+(open?' on':'')+'" data-act="contr">'+(open?'Terminó<small id="ctimer">'+mmss(Date.now()-new Date(open.start))+' · tocar al aflojar la panza</small>':'Empieza contracción<small>tocar cuando la panza se pone dura</small>')+'</button>'}
+function checkRuleAlert(){const r=rulePattern();if(!r.ok)return;const s=settings();const ra=D.monitor.rulealert;
+  if(ra&&s.stageAt&&ra.at>=s.stageAt)return;if(ra&&!s.stageAt&&Date.now()-new Date(ra.at)<12*36e5)return;
+  put('monitor','rulealert',{at:nowIso(),by:me},false);
+  sendAlert({title:'Hay que llamar a Raquel',body:'Hace 2 horas que las contracciones vienen cada 5 minutos.',hash:'#arranco',tag:'regla'})}
 function vArranco(){
   const s=settings();const c=contractionStats(60);const r=rulePattern();const san=contactBy('sanatorio');
   if(monTab!=='contr')return vMonitor();
@@ -934,11 +939,15 @@ function assignSheet(t){
   const det=[t.section&&t.src==='md'?(guideFiles().main.find(x=>x.f===t.file)||{}).label+' · '+t.section:'',t.due&&weekDate(t.due)?'Hasta el '+fmtDay(weekDate(t.due)):'',t.done&&t.by?'Hecha por '+nm(t.by)+' '+fmtWhen(t.at):''].filter(Boolean).join(' · ');
   openSheet('<h2 id="sheetTitle">'+esc(shortTitle(t.text))+'</h2><p style="margin:0">'+esc(t.text)+'</p>'+(det?'<p class="small muted" style="margin:0">'+esc(det)+'</p>':'')+'<button class="btn primary" data-act="toggle2" data-id="'+esc(t.id)+'" data-src="'+t.src+'">'+(t.done?'Desmarcar':'Marcar como hecha')+'</button><h3 style="margin:6px 0 0">¿Quién se encarga?</h3><div class="opts">'+opts.map(([v,l])=>'<button class="btn'+((v==='@'+t.assignee||(v==='both'&&t.assignee==='both')||(v==='none'&&!t.assignee))?' primary':'')+'" data-act="doassign" data-v="'+esc(v)+'" data-id="'+esc(t.id)+'" data-src="'+t.src+'"'+(v==='@pending'?' disabled':'')+'>'+esc(l)+'</button>').join('')+'</div>'+(t.src==='own'?'<button class="btn ghost" data-act="deltask" data-id="'+esc(t.id)+'">Borrar esta tarea</button>':'')+'<button class="btn ghost" data-act="close">Cancelar</button>');
 }
+function pushBlock(){
+  if(!pushOk)return /iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<h2 style="margin-top:8px">Avisos</h2><p class="small muted">En iPhone, los avisos funcionan con la app abierta desde el ícono de la pantalla de inicio.</p>':'';
+  return '<h2 style="margin-top:8px">Avisos en este celu</h2>'+(pushOn()?'<p class="small muted">Activados. Te llega un aviso si el otro marca que arrancó, que se rompió la bolsa, que hay que llamar a Raquel o que nació Luisa.</p><button class="btn block" data-act="pushtest">Probar un aviso</button>':'<p class="small muted">Para enterarte aunque tengas la app cerrada.</p><button class="btn primary block" data-act="pushon">Activar avisos</button>');
+}
 function settingsSheet(){
   const s=settings();
   openSheet('<h2 id="sheetTitle">Ajustes</h2><label class="f" for="s-fpp">Fecha probable de parto<input type="date" id="s-fpp" value="'+esc(s.fpp||'')+'"></label>'+
     '<label class="f" for="s-type">Cómo nació (después del nacimiento)<select id="s-type"><option value="">Todavía no nació</option><option value="parto"'+(s.birthType==='parto'?' selected':'')+'>Parto</option><option value="cesarea"'+(s.birthType==='cesarea'?' selected':'')+'>Cesárea</option></select></label>'+
-    '<button class="btn primary" data-act="savesettings">Guardar</button><p class="small muted">'+syncText()+'</p><button class="btn block" data-act="go:contactos">Contactos</button>'+
+    '<button class="btn primary" data-act="savesettings">Guardar</button><p class="small muted">'+syncText()+'</p><button class="btn block" data-act="go:contactos">Contactos</button>'+pushBlock()+
     '<h2 style="margin-top:8px">Notas de Drive</h2><p class="small muted">'+(lastSync()?'Última actualización: '+esc(fmtWhen(lastSync()))+'. ':'Todavía no se bajaron. ')+'Cuando cambie algo en la carpeta Luisa, tocá el botón con señal.</p><button class="btn block" data-act="drivesync">Actualizar desde Drive</button>'+
     '<h2 style="margin-top:8px">Respaldo</h2><label class="btn block" for="imp">Importar respaldo (.json)<input id="imp" type="file" accept="application/json,.json" hidden></label>'+
     (window.__fb&&window.__fb.email?'<p class="small muted">Entraste como '+esc(window.__fb.email)+'</p><button class="btn ghost block" data-act="logout">Cerrar sesión</button>':'')+
@@ -959,6 +968,18 @@ function newTaskSheet(stage){
     log('agregó la tarea "'+text+'"'+(a?' para '+(a==='both'?'los dos':a===me?'sí':nm(a)):''));closeSheet()});
 }
 
+/* ---------- Avisos al otro celu ---------- */
+let pushOk=false;window.__onPush=ok=>{pushOk=ok;schedule()};
+function pushOn(){try{return pushOk&&Notification.permission==='granted'&&localStorage.getItem('luisa:push')==='1'}catch(e){return false}}
+function sendAlert(p){const q=ls('pushq')||[];q.push(Object.assign({at:nowIso()},p));ls('pushq',q.slice(-10));flushAlerts()}
+let flushing=false;
+async function flushAlerts(){if(flushing||!navigator.onLine||!window.__fb||!window.__fb.notify)return;flushing=true;
+  try{let q=ls('pushq')||[];while(q.length){const p=q[0];
+      if(Date.now()-new Date(p.at)<6*36e5)await window.__fb.notify(p);
+      q=q.slice(1);ls('pushq',q)}}catch(e){}finally{flushing=false}}
+addEventListener('online',flushAlerts);
+function myName(){return names[me]||'Alguien'}
+
 /* ---------- Acciones ---------- */
 function callRaquel(){
   const r=Object.values(D.contacts).find(c=>c.role==='partera');
@@ -977,10 +998,16 @@ document.addEventListener('click',async e=>{
   if(a.startsWith('go:')){let [,v,sub]=a.split(':');if(v==='monitor'){v='arranco';monTab=sub||(currentStage()==='casa'?'post':'contr')}else if(v==='arranco')monTab=sub||'contr';view=v;if(v==='etapas'&&sub){if(STAGE_IX[sub]!==undefined)stageSel=sub;else filter=sub}location.hash=v;closeSheet();window.scrollTo(0,0);schedule();return}
   if(a.startsWith('to:')){const t=a.slice(3);const Q={trabajo:['¿Arrancó el trabajo de parto?','Se marca para los dos y se abre la pantalla de parto, con las contracciones, cuándo llamar a Raquel y cómo llegar.','Sí, arrancó'],clinica:['¿Ya se internaron?','Pasa a la etapa Internación para los dos.','Sí, estamos en el sanatorio'],casa:['¿Les dieron el alta?','Pasa a la etapa En casa para los dos.','Sí, estamos en casa']}[t];if(!Q)return;
     openSheet('<h2 id="sheetTitle">'+Q[0]+'</h2><p class="small">'+Q[1]+'</p><button class="btn primary block" data-act="do:'+t+'">'+Q[2]+'</button><button class="btn ghost block" data-act="close">Cancelar</button>');return}
-  if(a.startsWith('do:')){const t=a.slice(3);closeSheet();await setStage(t,{trabajo:'avisó que arrancó el trabajo de parto',clinica:'avisó que se internaron',casa:'avisó que les dieron el alta'}[t]);view=t==='trabajo'?'arranco':'hoy';location.hash=view;window.scrollTo(0,0);schedule();return}
+  if(a.startsWith('do:')){const t=a.slice(3);closeSheet();await setStage(t,{trabajo:'avisó que arrancó el trabajo de parto',clinica:'avisó que se internaron',casa:'avisó que les dieron el alta'}[t]);if(t==='trabajo')sendAlert({title:myName()+' avisó que arrancó el trabajo de parto',body:'Abrí la app para ver las contracciones.',hash:'#arranco',tag:'arranco'});
+    if(t==='clinica')sendAlert({title:'Ya están en el sanatorio',body:myName()+' marcó que se internaron.',hash:'#hoy',tag:'clinica'});
+    view=t==='trabajo'?'arranco':'hoy';location.hash=view;window.scrollTo(0,0);schedule();return}
   switch(a){
     case 'close':closeSheet();break;
     case 'plchange':musicEdit=true;schedule();break;
+    case 'pushon':{if(!('Notification' in window)){toast('Este celu no permite avisos');break}
+      Notification.requestPermission().then(async perm=>{if(perm!=='granted'){toast('Sin permiso no se pueden mostrar avisos. Se cambia en los ajustes del celu.');return}
+        try{await window.__fb.pushEnable();log('activó los avisos en su celu');toast('Avisos activados');closeSheet();schedule()}catch(err){toast('No se pudieron activar: '+err.message)}});break}
+    case 'pushtest':{try{const r=await window.__fb.notify({title:'Prueba de aviso',body:'Si ves esto, los avisos andan en este celu.',toSelf:true,tag:'prueba'});toast(r.sent?'Aviso enviado: en unos segundos te llega':'Este celu no está registrado todavía')}catch(err){toast('No se pudo mandar: '+err.message)}break}
     case 'spconnect':spLogin();break;
     case 'spdisconnect':spSet('sp',null);spSet('spuser',null);spResults=null;toast('Spotify desconectado en este celu');schedule();break;
     case 'spcreate':{if(!navigator.onLine){toast('Hace falta señal');break}
@@ -1046,7 +1073,7 @@ document.addEventListener('click',async e=>{
       await put('settings','main',s,false);log(ch);closeSheet();break}
     case 'birth':birthSheet();break;
     case 'born':{const s=Object.assign({},settings(),{birthAt:nowIso(),birthType:id,stage:'clinica',stageAt:nowIso(),stageBy:me});await put('settings','main',s,false);log('anotó que nació Luisa ('+(id==='cesarea'?'cesárea':'parto')+')');closeSheet();break}
-    case 'contr':{const open=contractionsSorted().find(c=>!c.end);try{navigator.vibrate&&navigator.vibrate(open?[40,60,40]:60)}catch(err){}
+    case 'contr':{setTimeout(checkRuleAlert,800);const open=contractionsSorted().find(c=>!c.end);try{navigator.vibrate&&navigator.vibrate(open?[40,60,40]:60)}catch(err){}
       if(open){await put('contractions',open.id,{end:nowIso()});}
       else{await put('contractions',uid(),{start:nowIso(),by:me},false);if(currentStage()==='prep'||currentStage()==='espera'){const n=contractionsSorted().length;if(n===1)log('empezó a registrar contracciones')}}
       break}
@@ -1056,10 +1083,10 @@ document.addEventListener('click',async e=>{
     case 'mvstart':await put('monitor','movement',{startedAt:nowIso(),by:me,steps:{},endedAt:null,result:null},false);log('empezó un control de movimientos');break;
     case 'mvstep':{const mv=Object.assign({},D.monitor.movement);mv.steps=Object.assign({},mv.steps);if(el.checked)mv.steps[id]={by:me,at:nowIso()};else delete mv.steps[id];await put('monitor','movement',mv,false);break}
     case 'mvok':await put('monitor','movement',{endedAt:nowIso(),result:'ok'});log('anotó que Luisa se movió');break;
-    case 'mvcall':await put('monitor','movement',{endedAt:nowIso(),result:'call'});log('anotó que no se mueve y hay que llamar');callRaquel();break;
+    case 'mvcall':sendAlert({title:'Luisa se mueve menos',body:'Pasaron 2 horas del control: hay que llamar a Raquel.',hash:'#arranco',tag:'mov'});await put('monitor','movement',{endedAt:nowIso(),result:'call'});log('anotó que no se mueve y hay que llamar');callRaquel();break;
     case 'bostart':await put('monitor','bolsa',{startedAt:nowIso(),by:me,endedAt:null,result:null,closed:false},false);log('empezó la prueba del apósito');break;
     case 'bonada':await put('monitor','bolsa',{endedAt:nowIso(),result:'no'});log('anotó que el apósito está seco');break;
-    case 'borota':await put('monitor','bolsa',{startedAt:(D.monitor.bolsa&&!D.monitor.bolsa.endedAt&&D.monitor.bolsa.startedAt)||nowIso(),endedAt:nowIso(),result:'rota',by:me,closed:false},false);log('avisó que se rompió la bolsa');callRaquel();break;
+    case 'borota':sendAlert({title:'Se rompió la bolsa',body:myName()+' lo marcó. Es internación: hay que llamar a Raquel.',hash:'#arranco',tag:'bolsa'});await put('monitor','bolsa',{startedAt:(D.monitor.bolsa&&!D.monitor.bolsa.endedAt&&D.monitor.bolsa.startedAt)||nowIso(),endedAt:nowIso(),result:'rota',by:me,closed:false},false);log('avisó que se rompió la bolsa');callRaquel();break;
     case 'boclose':await put('monitor','bolsa',{closed:true});break;
     case 'pc:ok':case 'pc:bad':{const d=new Date().toISOString().slice(0,10);await put('postcheck',d,{ok:a==='pc:ok',by:me,at:nowIso()},false);log(a==='pc:ok'?'anotó olor normal en el control del día':'anotó mal olor en las pérdidas');break}
   }
@@ -1072,7 +1099,8 @@ document.addEventListener('submit',async e=>{
     const first=!settings().birthAt;
     const ns=Object.assign({},settings(),{birthAt:at.toISOString(),birthType:$('#b-type').value,weight:isNaN(w)?null:w,length:isNaN(l)?null:l});
     if(first)Object.assign(ns,{stage:'clinica',stageAt:nowIso(),stageBy:me});
-    await put('settings','main',ns,false);log(first?'anotó que nació Luisa':'corrigió los datos del nacimiento');closeSheet();view='nacio';location.hash='nacio';window.scrollTo(0,0);schedule();return}
+    await put('settings','main',ns,false);log(first?'anotó que nació Luisa':'corrigió los datos del nacimiento');
+    if(first)sendAlert({title:'Nació Luisa',body:'A las '+fmtTime(ns.birthAt)+'.',hash:'#nacio',tag:'nacio'});closeSheet();view='nacio';location.hash='nacio';window.scrollTo(0,0);schedule();return}
   if(f.id==='spsearch'){e.preventDefault();const q=$('#sp-q').value.trim();if(!q)return;spQuery=q;
     if(!navigator.onLine){toast('Para buscar en Spotify hace falta señal');return}
     if(document.activeElement)document.activeElement.blur();spBusy=true;schedule();
@@ -1120,6 +1148,7 @@ window.addEventListener('hashchange',fromHash);fromHash();
   });
 })();
 function afterLoad(){
+  flushAlerts();
   if(!location.hash&&currentStage()==='trabajo'){view='arranco';schedule()}
   migrateChecks();
   spSyncSoon();

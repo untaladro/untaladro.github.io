@@ -21,7 +21,7 @@ jobs:
       - name: Armar el sitio con los archivos de login de Firebase
         run: |
           mkdir -p _site
-          rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
+          rsync -a --exclude .git --exclude .github --exclude _site --exclude functions ./ _site/
           # init.json va en el repo: Firebase solo lo sirve si se usa su Hosting.
           mkdir -p _site/__/auth _site/__/firebase
           F=https://llegada-de-luisa.firebaseapp.com
