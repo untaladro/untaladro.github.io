@@ -299,6 +299,22 @@ body.dragmode{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .syncline{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
 .syncline i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
 .syncline.saving i{background:var(--warn)}.syncline.off i{background:var(--muted)}
+/* Familia, documentos, bolsos cerrados */
+.fam-preset{display:grid;gap:8px}
+.fam-preset .btn{justify-content:space-between;text-align:left}
+.fam-preset .btn.sug{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.fam-preset .btn small{font-weight:400;color:var(--muted);font-size:.8rem}
+.msgprev{font-family:var(--body);white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;font-size:.9rem;line-height:1.5;margin:0;max-height:260px;overflow:auto}
+textarea.msg{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font:inherit;line-height:1.45;resize:vertical}
+.docrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);min-height:52px}
+.docrow:first-child{border-top:0}
+.docrow .st{width:10px;height:10px;border-radius:50%;background:var(--warn)}
+.docrow.ok .st{background:var(--ok)}
+.docrow .tx{font-size:.92rem;overflow-wrap:anywhere}
+.docrow .tx small{display:block;color:var(--muted);font-size:.78rem}
+.docrow .btn{min-height:44px;padding:6px 12px;font-size:.88rem}
+.bagready{min-height:44px;border-radius:999px;border:1px dashed var(--line);background:transparent;padding:6px 12px;font-weight:700;font-size:.85rem;color:var(--muted)}
+.bagready[aria-pressed="true"]{border-style:solid;border-color:transparent;background:var(--ok-soft);color:var(--ok)}
 /* Entrada */
 .gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;place-items:center;padding:24px}
 .gate.open{display:grid}
@@ -540,7 +556,7 @@ function currentStage(){
   return p.w>=37?'espera':'prep';
 }
 function allTasks(){
-  const md=mdTasks.map(t=>{const c=D.checks[t.key]||{};return Object.assign({},t,{id:t.key,done:!!c.done,by:c.by,at:c.at,assignee:c.assignee||null,assignedBy:c.assignedBy,assignedAt:c.assignedAt})});
+  const md=mdTasks.map(t=>{const c=D.checks[t.key]||{};return Object.assign({},t,{id:t.key,done:!!c.done,by:c.by,at:c.at,assignee:c.assignee||null,assignedBy:c.assignedBy,assignedAt:c.assignedAt,turno:c.turno||null,link:c.link||null})});
   const own=Object.entries(D.tasks).map(([id,t])=>Object.assign({},t,{id,src:'own',stage:t.stage||'prep',due:t.due||null}));
   return md.concat(own);
 }
@@ -619,20 +635,32 @@ function alertHtml(a){
 function shortTitle(t){let x=String(t||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+([,.;:])/g,'$1').trim();
   const m=x.match(/^(.{14,72}?)(?:: |\. |; |, (?:entre|desde|hasta|para que|porque) )/i);if(m)x=m[1];
   if(x.length>80)x=x.slice(0,76).replace(/\s\S*$/,'')+'…';return x.replace(/[.,;:]$/,'')}
+function fmtTurno(v){const d=new Date(v);if(isNaN(d))return'';return d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}
+function safeUrl(u){return /^https:\/\//.test(String(u||''))?u:null}
 function whoLabel(a){if(!a)return'';if(a==='both')return'Los dos';return nm(a)}
 function taskHtml(t){
   const m=[];
   if(t.done&&t.by)m.push('<span>Hecha por '+esc(nm(t.by))+'</span>');
   else if(overdue(t))m.push('<span class="pill urgent">Atrasada: era hasta el '+esc(fmtDay(weekDate(t.due)))+'</span>');
   else if(t.due&&weekDate(t.due))m.push('<span>Hasta el '+esc(fmtDay(weekDate(t.due)))+'</span>');
+  if(!t.done&&t.turno){const h=(new Date(t.turno)-Date.now())/36e5;m.push('<span class="pill '+(h<0?'urgent':h<=72?'warn':'plain')+'">'+(h<0?'Turno pasado: ':'Turno: ')+esc(fmtTurno(t.turno))+'</span>')}
+  if(t.link)m.push('<span>Con link</span>');
   if(!t.done&&t.assignee)m.push('<span class="who2">'+esc(whoLabel(t.assignee))+'</span>');
   return '<li class="task'+(t.done?' done':'')+'" data-id="'+esc(t.id)+'" data-src="'+t.src+'" data-r="'+(t.done?'↺ Pendiente':'✓ Hecha')+'" data-l="'+(t.assignee===me?'Soltar':'Es mía')+'"><div class="tw2"><label class="ck"><input type="checkbox" '+(t.done?'checked':'')+' data-act="toggle" data-id="'+esc(t.id)+'" data-src="'+t.src+'" aria-label="'+esc(shortTitle(t.text))+'"></label>'+
   '<button class="tbtn" data-act="assign" data-id="'+esc(t.id)+'" data-src="'+t.src+'"><span class="t">'+esc(shortTitle(t.text))+'</span>'+(m.length?'<span class="m">'+m.join('')+'</span>':'')+'</button></div></li>';
 }
+function docsCard(fold){const ts=allTasks().filter(t=>t.src==='md'&&/documentacion/.test(t.file||''));if(!ts.length)return'';
+  const ok=ts.filter(t=>t.done).length;
+  const head='<span class="grow">Papeles y estudios</span><span class="pill'+(ok===ts.length?' ok':'')+'">'+ok+' de '+ts.length+'</span>';
+  return (fold?'<details class="card"><summary>'+head+'</summary>':'<section class="card"><div class="row"><h2 class="grow" style="margin:0">Papeles y estudios</h2><span class="pill'+(ok===ts.length?' ok':'')+'">'+ok+' de '+ts.length+'</span></div>')+'<p class="small muted" style="margin:8px 0 4px">Verde: lo tienen. Si cargaron el link, se abre el archivo de Drive (hace falta señal; la carpeta en papel va igual).</p>'+
+    ts.map(t=>'<div class="docrow'+(t.done?' ok':'')+'"><span class="st" aria-label="'+(t.done?'Lo tienen':'Falta')+'"></span><button class="tbtn tx" style="padding:4px 0;min-height:44px" data-act="assign" data-id="'+esc(t.id)+'" data-src="md">'+esc(shortTitle(t.text))+'<small>'+esc(t.section?t.section+' · ':'')+(t.done?'Lo tienen':'Falta')+(t.turno&&!t.done?' · turno '+esc(fmtTurno(t.turno)):'')+'</small></button>'+(safeUrl(t.link)?'<a class="btn" href="'+esc(t.link)+'" target="_blank" rel="noopener">Abrir</a>':'<span></span>')+'</div>').join('')+(fold?'</details>':'</section>')}
+function bagsReady(){return (D.settings.bags)||{}}
 function backHtml(){return '<button class="back" data-act="go:hoy">← Hoy</button>'}
 function bagStats(){const out={};allTasks().filter(t=>t.bag).forEach(t=>{const b=out[t.bag]||(out[t.bag]={n:0,d:0});b.n++;if(t.done)b.d++});return out}
-function feedHtml(n){
-  const items=Object.values(D.log).filter(x=>x.at&&!/^tocó llamar/.test(x.text||'')).sort((a,b)=>a.at<b.at?1:-1).slice(0,n);
+const MUSIC_RX=/Spotify|playlist|^propuso "|de la lista$|para cuando nazca Luisa$|^pasó ".+" a |^volvió a agregar "/;
+function isMusicLog(x){return x.kind==='musica'||MUSIC_RX.test(x.text||'')}
+function feedHtml(n,music){
+  const items=Object.values(D.log).filter(x=>x.at&&!/^tocó llamar/.test(x.text||'')&&(music?isMusicLog(x):!isMusicLog(x))).sort((a,b)=>a.at<b.at?1:-1).slice(0,n);
   if(!items.length)return'<p class="empty">Todavía no hay movimientos. Cada tarea marcada, asignada o registrada aparece acá con quién y cuándo.</p>';
   return '<ul class="feed">'+items.map(x=>'<li><span class="when">'+esc(fmtWhen(x.at))+'</span><span><b>'+esc(nm(x.by))+'</b> '+esc(x.text)+'</span></li>').join('')+'</ul>';
 }
@@ -663,19 +691,21 @@ function vHoy(){
   // Lo próximo: solo lo que tiene fecha real, y lo asignado a mí
   if(st==='prep'||st==='espera'){
     const open=allTasks().filter(t=>!t.done);
-    const dated=open.filter(t=>t.due).sort((a,b)=>a.due-b.due);
-    const mine=open.filter(t=>!t.due&&isMine(t)&&t.stage===st);
+    const when=t=>t.turno?new Date(t.turno).getTime():(weekDate(t.due)||new Date(8.64e15)).getTime();
+    const dated=open.filter(t=>t.due||t.turno).sort((a,b)=>when(a)-when(b));
+    const mine=open.filter(t=>!t.due&&!t.turno&&isMine(t)&&t.stage===st);
     const list=dated.concat(mine).slice(0,5);
     h+='<section class="card"><div class="row"><h2 class="grow">Lo próximo</h2><button class="btn ghost small" data-act="go:etapas">Todo</button></div>';
     h+=list.length?'<ul class="tasks">'+list.map(taskHtml).join('')+'</ul>':'<p class="empty">Nada con fecha encima. Lo demás está en Etapas, a su ritmo.</p>';
     h+='</section>';
     const B=bagStats();const names2=Object.keys(B);
     if(names2.length){const tot=names2.reduce((a,k)=>a+B[k].n,0),dn=names2.reduce((a,k)=>a+B[k].d,0);
-      h+='<section class="card"><div class="row"><h2 class="grow">Bolsos</h2><span class="pill'+(dn===tot?' ok':'')+'">'+dn+' de '+tot+'</span></div>'+names2.map(k=>'<div class="bagrow"><span class="small">'+esc(k.replace(/^Bolso (de |del )?/i,'').replace(/^./,c=>c.toUpperCase()))+'</span><span class="small muted">'+B[k].d+'/'+B[k].n+'</span><span class="bar"><i style="width:'+Math.round(B[k].d/B[k].n*100)+'%"></i></span></div>').join('')+'<button class="btn block" style="margin-top:8px" data-act="go:bolsos">Armar los bolsos</button></section>'}
+      h+='<section class="card"><div class="row"><h2 class="grow">Bolsos</h2><span class="pill'+(dn===tot?' ok':'')+'">'+dn+' de '+tot+'</span></div>'+names2.map(k=>'<div class="bagrow"><span class="small">'+esc(k.replace(/^Bolso (de |del )?/i,'').replace(/^./,c=>c.toUpperCase()))+(bagsReady()[k]&&bagsReady()[k].ready?' · <b style="color:var(--ok)">en el auto</b>':'')+'</span><span class="small muted">'+B[k].d+'/'+B[k].n+'</span><span class="bar"><i style="width:'+Math.round(B[k].d/B[k].n*100)+'%"></i></span></div>').join('')+'<button class="btn block" style="margin-top:8px" data-act="go:bolsos">Armar los bolsos</button></section>'}
   }else if(st==='clinica'){
     const ts=allTasks().filter(t=>t.stage==='clinica');
     if(ts.length)h+='<section class="card"><div class="row"><h2 class="grow">En el sanatorio</h2><span class="pill">'+ts.filter(t=>t.done).length+' de '+ts.length+'</span></div><ul class="tasks">'+ts.map(taskHtml).join('')+'</ul></section>';
   }
+  h+='<button class="btn block" data-act="go:familia">Familia: avisos y datos para el grupo</button>';
   h+='<section class="card"><h2>Quién hizo qué</h2>'+feedHtml(5)+'</section>';
   const whenCall='<ul class="guide">'+
     '<li><b>Contracciones</b> cada 5 minutos, de unos 40 segundos, durante 2 horas.</li><li><b>Pérdida de agua</b>, en cantidad o goteo continuo: es internación.</li><li><b>Sangrado</b> como una menstruación fuerte: salir al sanatorio y llamar en el camino.</li><li><b>Se mueve menos</b> después de probar dulce, luz, un sacudón y ruido durante 2 horas.</li><li>Nunca ir al sanatorio sin avisarle. De noche, llamada, no WhatsApp.</li></ul>';
@@ -687,8 +717,10 @@ function vHoy(){
 function vBolsos(){
   const ts=allTasks().filter(t=>t.bag);const groups={};ts.forEach(t=>{(groups[t.bag]=groups[t.bag]||[]).push(t)});
   let h=backHtml()+'<section class="card"><h2>Bolsos</h2><p class="small muted" style="margin:0">Mochilas o bolsos flexibles, no valijas con rueditas: no entran en los lockers. Lo que marca uno lo ve el otro.</p></section>';
-  Object.entries(groups).forEach(([g,list])=>{const d=list.filter(t=>t.done).length;
-    h+='<section class="card"><div class="row"><h2 class="grow">'+esc(g)+'</h2><span class="pill'+(d===list.length?' ok':'')+'">'+d+' de '+list.length+'</span></div><ul class="tasks">'+list.map(taskHtml).join('')+'</ul></section>'});
+  const BR=bagsReady();
+  Object.entries(groups).forEach(([g,list])=>{const d=list.filter(t=>t.done).length;const r=BR[g];
+    h+='<section class="card"><div class="row"><h2 class="grow">'+esc(g)+'</h2><span class="pill'+(d===list.length?' ok':'')+'">'+d+' de '+list.length+'</span></div><div class="row" style="margin:6px 0 2px"><button class="bagready" aria-pressed="'+!!(r&&r.ready)+'" data-act="bagready" data-id="'+esc(g)+'">'+(r&&r.ready?'✓ Cerrado y en el auto':'¿Cerrado y en el auto?')+'</button>'+(r&&r.ready?'<span class="small muted">'+esc(nm(r.by))+' · '+esc(fmtWhen(r.at))+'</span>':'')+'</div><ul class="tasks">'+list.map(taskHtml).join('')+'</ul></section>'});
+  h+=docsCard();
   if(!ts.length)h+='<section class="card"><p class="empty">Todavía no se bajaron las notas de Drive.</p></section>';
   return h;
 }
@@ -725,6 +757,8 @@ function vArranco(){
     h+='<section class="card"><h2>Cómo llegar</h2><p class="small" style="margin:0 0 8px"><b>'+esc(san.name)+'</b>'+(san.address?'<br>'+esc(san.address):'')+(san.note?'<br><span class="muted">'+esc(san.note)+'</span>':'')+'</p><div class="grid2"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)+'" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://waze.com/ul?q='+encodeURIComponent(q)+'&navigate=yes" target="_blank" rel="noopener">Waze</a></div></section>'}
   const ph=Object.entries(D.contacts).map(([id,c])=>Object.assign({id},c)).filter(c=>c.phone).sort((a,b)=>(a.order??99)-(b.order??99));
   if(ph.length)h+='<section class="card"><div class="row"><h2 class="grow">Teléfonos</h2><button class="btn ghost small" data-act="go:contactos">Editar</button></div><ul class="phones">'+ph.map(c=>'<li><span class="grow"><b>'+esc(c.name)+'</b><br><span class="small muted">'+esc(c.phone)+'</span></span><a class="btn'+(c.role==='partera'?' danger':'')+'" href="'+esc(telHref(c.phone))+'" data-act="dial" data-id="'+esc(c.phone)+'" data-name="'+esc(c.name)+'" data-role="'+esc(c.role)+'">Llamar</a></li>').join('')+'</ul></section>';
+  h+='<button class="btn block" data-act="go:familia">Familia: avisos y datos para el grupo</button>';
+  h+=docsCard(true);
   const ts=allTasks().filter(t=>t.stage==='trabajo');
   if(ts.length)h+='<section class="card"><div class="row"><h2 class="grow">Antes de salir</h2><span class="pill">'+ts.filter(t=>t.done).length+' de '+ts.length+'</span></div><ul class="tasks">'+ts.map(taskHtml).join('')+'</ul></section>';
   const last=contractionsSorted().slice(-5).reverse();
@@ -747,6 +781,7 @@ function vNacio(){const s=settings();
   h+='<p class="small muted" style="margin:6px 0 0">'+(s.birthType==='cesarea'?'Por cesárea':s.birthType==='parto'?'Parto':'')+'</p></section>';
   h+='<a class="btn primary block" href="'+esc(waHref(birthText()))+'" target="_blank" rel="noopener" data-act="walog" data-id="nació Luisa">Contarle a la familia por WhatsApp</a>';
   h+='<p class="small muted" style="text-align:center">Raquel recomendó que las primeras 12 horas sean solo para los tres. Si quieren, avisen que las visitas son desde mañana.</p>';
+  h+='<button class="btn block" data-act="go:familia">Más avisos y datos para la familia</button>';
   h+='<button class="btn ghost block" data-act="editbirth">Corregir los datos</button>';
   return h;
 }
@@ -1003,6 +1038,7 @@ function vMusica(){
     h+='<div class="slist">'+list.map(x=>songRow(x,s,likes)).join('')+'</div>';
     if(!list.length)h+='<p class="drophint">Arrastrá un tema acá, o proponé uno para este momento.</p>';
     h+='</section>'});
+  if(Object.values(D.log).some(isMusicLog))h+='<details class="card"><summary>Movimientos de la música</summary>'+feedHtml(10,true)+'</details>';
   if(spReady)h+='<details class="card"><summary>Spotify · conectado como '+esc((spu&&spu.name)||'tu cuenta')+'</summary>'+sh.replace(/^<section class="card"><h2>Spotify<\/h2>/,'').replace(/<\/section>$/,'')+'</details>';
   if(songs.some(x=>x.inPlaylist&&x.uri))h+='<p class="small muted" style="text-align:center">Lo que agreguen o saquen directo en Spotify también aparece acá. Los temas nuevos de Spotify entran en "En la habitación".</p>';
   return h;
@@ -1126,11 +1162,13 @@ function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 let pendingRender=false;
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!formFocused()){pendingRender=false;schedule()}},0));
 function formFocused(){const a=document.activeElement;return !!(a&&a.closest&&a.closest('#app form')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))}
+let autoRouted=false;
 function render(){
+  if(!autoRouted&&loaded){autoRouted=true;if(view==='hoy'&&!location.hash.slice(1)&&currentStage()==='trabajo'){view='arranco';monTab='contr'}}
   if(formFocused()||drag||sw&&sw.on){pendingRender=true;return}
   if(sheetOpen&&document.activeElement&&$('#sheet').contains(document.activeElement)){/* no tocar la hoja mientras se escribe */}
   const app=$('#app');const y=window.scrollY;
-  const html=({hoy:vHoy,etapas:vEtapas,monitor:vMonitor,contactos:vContactos,musica:vMusica,info:vInfo,arranco:vArranco,bolsos:vBolsos,nacio:vNacio}[view]||vHoy)();
+  const html=({familia:vFamilia,hoy:vHoy,etapas:vEtapas,monitor:vMonitor,contactos:vContactos,musica:vMusica,info:vInfo,arranco:vArranco,bolsos:vBolsos,nacio:vNacio}[view]||vHoy)();
   if(view==='info'&&docFor===infoTab&&$('#doc')&&!pendingFind){/* refrescar solo casillas */const keep=$('#doc');app.innerHTML=html;if($('#doc'))$('#doc').replaceWith(keep);refreshDocChecks()}
   else{app.innerHTML=html;if(view==='info'){docFor=infoTab;fillDoc()}else docFor=null}
   window.scrollTo(0,y);
@@ -1162,6 +1200,46 @@ async function wantWake(on){try{
   else if(!on&&wakeLock){const w=wakeLock;wakeLock=null;await w.release()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule()});
 
+
+
+/* ---------- Familia: datos que siempre preguntan y avisos listos para el grupo ---------- */
+const FAM_FIELDS=[
+  ['lugar','Dónde','Sanatorio Suizo Argentino, Av. Pueyrredón 1461, esquina Santa Fe'],
+  ['llegar','Cómo llegar o estacionar','',"Ej.: no hay estacionamiento al lado; conviene taxi"],
+  ['esperar','Dónde esperar','Pueden esperar en planta baja. Cuando nazca, avisamos y suben al tercer piso.'],
+  ['piso','Piso','Tercer piso (maternidad)'],
+  ['habitacion','Habitación','',"Se completa cuando la asignen"],
+  ['horario','Horario de visitas','',"Preguntarlo en el sanatorio"],
+  ['visitas','Visitas','Las primeras 12 horas son solo para nosotros tres. Después, de a grupos de 4 o 5, para no llenar la habitación.'],
+  ['traer','Qué traer y qué no','',"Ej.: regalos, mejor en casa; nada de perfume fuerte"],
+  ['pedido','Pedido general','Por favor no llamen: cuando haya novedades avisamos por acá.'],
+  ['otros','Otros datos','',"Lo que más les pregunten"]];
+function famData(){const f=D.settings.familia||{};const o={};FAM_FIELDS.forEach(([k,,def])=>{o[k]=f[k]!=null?f[k]:def});return o}
+function famJoin(parts){return parts.filter(x=>x&&String(x).trim()).join('\n')}
+function famWhere(f){return [f.lugar,f.piso&&f.piso.charAt(0).toLowerCase()+f.piso.slice(1),f.habitacion?'habitación '+f.habitacion:''].filter(Boolean).join(', ')}
+function famFaq(){const f=famData();
+  return famJoin(['*Llegada de Luisa: lo que hay que saber*','',
+    f.lugar&&'📍 Dónde: '+f.lugar,f.llegar&&'🚗 Cómo llegar: '+f.llegar,f.esperar&&'🪑 Dónde esperar: '+f.esperar,
+    (f.piso||f.habitacion)&&'🏥 '+[f.piso,f.habitacion?'habitación '+f.habitacion:''].filter(Boolean).join(', '),
+    f.horario&&'🕐 Horario de visitas: '+f.horario,f.visitas&&'👨‍👩‍👧 '+f.visitas,f.traer&&'🎁 '+f.traer,f.otros&&'ℹ️ '+f.otros,'',f.pedido])}
+const FAM_PRESETS=[
+  ['esperando','Seguimos esperando',['prep','espera'],f=>famJoin(['Seguimos esperando a Luisa, todo tranquilo. Cuando arranque, avisamos por acá.',f.pedido])],
+  ['arranco','Arrancó el trabajo de parto',['trabajo'],f=>famJoin(['Arrancó el trabajo de parto. Está todo bien. Puede llevar muchas horas, así que paciencia.',f.pedido])],
+  ['internados','Ya estamos en el sanatorio',['trabajo','clinica'],f=>famJoin(['Ya estamos en el sanatorio. Todo bien, seguimos esperando a Luisa.',f.esperar,f.pedido])],
+  ['nacio','¡Nació Luisa!',['clinica'],f=>famJoin([settings().birthAt?birthText():'¡Nació Luisa! Estamos bien y felices.',f.visitas])],
+  ['visitas','Ya pueden venir',['clinica'],f=>famJoin(['Ya pueden venir a conocer a Luisa.',famWhere(f)&&'📍 '+famWhere(f),f.horario&&'🕐 '+f.horario,f.visitas,f.traer])],
+  ['casa','Ya estamos en casa',['casa'],f=>famJoin(['Ya estamos en casa con Luisa. Gracias por tanto cariño. Les avisamos cuándo pueden venir.'])]];
+function vFamilia(){const st=currentStage();const f=famData();
+  let h=backHtml()+'<section class="card"><h2>Para la familia</h2><p class="small muted" style="margin:0">Los datos que siempre preguntan y los avisos listos para mandar al grupo de WhatsApp. Nada médico: eso queda entre ustedes.</p></section>';
+  h+='<section class="card"><h2>Avisar cómo vamos</h2><p class="small muted" style="margin:0 0 8px">Tocá uno, revisalo y mandalo. El marcado es el que corresponde a la etapa de ahora.</p><div class="fam-preset">'+
+    FAM_PRESETS.map(([k,l,stg])=>'<button class="btn'+(stg.includes(st)?' sug':'')+'" data-act="fammsg" data-id="'+k+'"><span>'+esc(l)+'</span><small>'+(stg.includes(st)?'Ahora':'')+'</small></button>').join('')+'</div></section>';
+  h+='<section class="card"><h2>Mensaje para fijar en el grupo</h2><p class="small muted" style="margin:0 0 8px">Todo lo que preguntan siempre, en un solo mensaje. Mandalo una vez y fijalo; cuando cambie algo (por ejemplo la habitación), mandalo de nuevo.</p><pre class="msgprev">'+esc(famFaq())+'</pre><div class="grid2" style="margin-top:10px"><a class="btn primary" href="'+esc(waHref(famFaq()))+'" target="_blank" rel="noopener" data-act="famsent" data-id="el mensaje con los datos">WhatsApp</a><button class="btn" data-act="famcopy" data-id="faq">Copiar</button></div></section>';
+  h+='<section class="card"><h2>Los datos</h2><p class="small muted" style="margin:0 0 8px">Lo que carga uno lo ve el otro. Lo que dejes vacío no aparece en el mensaje.</p><form id="famform" class="opts">'+
+    FAM_FIELDS.map(([k,l,,ph])=>'<label class="f" for="fam-'+k+'">'+esc(l)+(k==='visitas'||k==='esperar'||k==='otros'||k==='llegar'||k==='traer'?'<textarea id="fam-'+k+'" rows="2" placeholder="'+esc(ph||'')+'" style="min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font:inherit;font-weight:400">'+esc(f[k])+'</textarea>':'<input id="fam-'+k+'" value="'+esc(f[k])+'" placeholder="'+esc(ph||'')+'" autocomplete="off">')+'</label>').join('')+
+    '<button class="btn primary" type="submit">Guardar los datos</button></form></section>';
+  return h}
+function famMsgSheet(k){const P=FAM_PRESETS.find(x=>x[0]===k);if(!P)return;const txt=P[3](famData());
+  openSheet('<h2 id="sheetTitle">'+esc(P[1])+'</h2><p class="small muted" style="margin:0">Podés cambiar el texto antes de mandarlo.</p><textarea class="msg" id="fam-msg">'+esc(txt)+'</textarea><div class="grid2"><button class="btn primary" data-act="famwa" data-id="'+esc(P[1])+'">WhatsApp</button><button class="btn" data-act="famcopy" data-id="msg">Copiar</button></div><button class="btn ghost" data-act="close">Cerrar</button>','#fam-msg')}
 
 /* ---------- Gestos ---------- */
 // Tareas: deslizar a la derecha marca hecha o pendiente; a la izquierda, "me encargo yo"
@@ -1218,7 +1296,9 @@ function assignSheet(t){
   const opts=ppl.map(id=>['@'+id,id===me?'Yo':(names[id]||'La otra persona')]).concat([['both','Los dos'],['none','Sin asignar']]);
   if(ppl.length<2)opts.splice(1,0,['@pending','La otra persona (todavía no abrió la app)']);
   const det=[t.section&&t.src==='md'?(guideFiles().main.find(x=>x.f===t.file)||{}).label+' · '+t.section:'',t.due&&weekDate(t.due)?'Hasta el '+fmtDay(weekDate(t.due)):'',t.done&&t.by?'Hecha por '+nm(t.by)+' '+fmtWhen(t.at):''].filter(Boolean).join(' · ');
-  openSheet('<h2 id="sheetTitle">'+esc(shortTitle(t.text))+'</h2><p style="margin:0">'+esc(t.text)+'</p>'+(det?'<p class="small muted" style="margin:0">'+esc(det)+'</p>':'')+'<button class="btn primary" data-act="toggle2" data-id="'+esc(t.id)+'" data-src="'+t.src+'">'+(t.done?'Desmarcar':'Marcar como hecha')+'</button><h3 style="margin:6px 0 0">¿Quién se encarga?</h3><div class="opts">'+opts.map(([v,l])=>'<button class="btn'+((v==='@'+t.assignee||(v==='both'&&t.assignee==='both')||(v==='none'&&!t.assignee))?' primary':'')+'" data-act="doassign" data-v="'+esc(v)+'" data-id="'+esc(t.id)+'" data-src="'+t.src+'"'+(v==='@pending'?' disabled':'')+'>'+esc(l)+'</button>').join('')+'</div>'+(t.src==='own'?'<button class="btn ghost" data-act="deltask" data-id="'+esc(t.id)+'">Borrar esta tarea</button>':'')+'<button class="btn ghost" data-act="close">Cancelar</button>');
+  openSheet('<h2 id="sheetTitle">'+esc(shortTitle(t.text))+'</h2><p style="margin:0">'+esc(t.text)+'</p>'+(det?'<p class="small muted" style="margin:0">'+esc(det)+'</p>':'')+'<button class="btn primary" data-act="toggle2" data-id="'+esc(t.id)+'" data-src="'+t.src+'">'+(t.done?'Desmarcar':'Marcar como hecha')+'</button><h3 style="margin:6px 0 0">¿Quién se encarga?</h3><div class="opts">'+opts.map(([v,l])=>'<button class="btn'+((v==='@'+t.assignee||(v==='both'&&t.assignee==='both')||(v==='none'&&!t.assignee))?' primary':'')+'" data-act="doassign" data-v="'+esc(v)+'" data-id="'+esc(t.id)+'" data-src="'+t.src+'"'+(v==='@pending'?' disabled':'')+'>'+esc(l)+'</button>').join('')+'</div>'+
+    '<h3 style="margin:6px 0 0">Turno y archivo</h3><div class="opts"><label class="f" for="t-turno">Día y hora del turno (si tiene)<input id="t-turno" type="datetime-local" value="'+esc(t.turno?new Date(new Date(t.turno).getTime()-new Date(t.turno).getTimezoneOffset()*6e4).toISOString().slice(0,16):'')+'"></label><label class="f" for="t-link">Link al archivo en Drive<input id="t-link" type="url" inputmode="url" placeholder="https://drive.google.com/…" value="'+esc(t.link||'')+'"></label><p class="small muted" style="margin:0">Solo el link: los números y los resultados quedan en Drive.</p><button class="btn" data-act="taskextra" data-id="'+esc(t.id)+'" data-src="'+t.src+'">Guardar turno y link</button></div>'+
+    (t.src==='own'?'<button class="btn ghost" data-act="deltask" data-id="'+esc(t.id)+'">Borrar esta tarea</button>':'')+'<button class="btn ghost" data-act="close">Cancelar</button>');
 }
 function pushBlock(){
   if(!pushOk)return /iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<h2 style="margin-top:8px">Avisos</h2><p class="small muted">En iPhone, los avisos funcionan con la app abierta desde el ícono de la pantalla de inicio.</p>':'';
@@ -1310,6 +1390,17 @@ document.addEventListener('click',async e=>{
     case 'spreadd':{closeSheet();await put('songs',id,{gone:false,inPlaylist:false});spSyncSoon();toast('Vuelve a la playlist cuando haya señal');break}
     case 'theme':ls('theme',id);applyTheme(id);settingsSheet();break;
     case 'spretry':spMsg='';spFailAt=0;spPullAt=0;schedule();spSync();spPull(true);break;
+    case 'fammsg':famMsgSheet(id);break;
+    case 'famwa':{const t=($('#fam-msg')||{}).value||'';window.open(waHref(t),'_blank','noopener');log('mandó a la familia: '+id);closeSheet();break}
+    case 'famsent':log('mandó a la familia '+id);break;
+    case 'famcopy':{const t=id==='faq'?famFaq():(($('#fam-msg')||{}).value||'');try{await navigator.clipboard.writeText(t);toast('Copiado: pegalo en el grupo')}catch(err){toast('No se pudo copiar')}break}
+    case 'bagready':{const B=Object.assign({},bagsReady());const was=B[id]&&B[id].ready;B[id]={ready:!was,by:me,at:nowIso()};await put('settings','bags',B,false);vib(20);log((was?'abrió de nuevo ':'cerró y dejó en el auto ')+'"'+id+'"');
+      toast(was?'"'+id+'" vuelve a estar abierto':'"'+id+'" listo para salir',async()=>{const C=Object.assign({},bagsReady());C[id]={ready:!!was,by:me,at:nowIso()};await put('settings','bags',C,false)});break}
+    case 'taskextra':{const src=el.dataset.src;const t=findTask(id,src);if(!t)break;const tv=$('#t-turno').value;const lv=$('#t-link').value.trim();
+      if(lv&&!safeUrl(lv)){toast('El link tiene que empezar con https://');break}
+      const patch={turno:tv?new Date(tv).toISOString():null,link:lv||null};
+      if(src==='md')await put('checks',id,Object.assign(patch,{text:t.text,file:t.file}));else await put('tasks',id,patch);
+      log((patch.turno?'anotó turno para "'+shortTitle(t.text)+'": '+fmtTurno(patch.turno):'actualizó "'+shortTitle(t.text)+'"'));closeSheet();toast('Guardado');break}
     case 'hintoff':ls('hint:'+id,1);schedule();break;
     case 'like':{const x=D.songs[id];if(!x)break;const l=Object.assign({},x.likes);l[me]=!l[me];await put('songs',id,{likes:l});break}
     case 'inpl':{closeSheet();const x=D.songs[id];if(!x)break;await put('songs',id,{inPlaylist:!x.inPlaylist});if(!x.inPlaylist)log('agregó a Spotify "'+x.title+'"');break}
@@ -1383,6 +1474,8 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('submit',async e=>{
   const f=e.target;
+  if(f.id==='famform'){e.preventDefault();const o={};FAM_FIELDS.forEach(([k])=>{const el2=$('#fam-'+k);if(el2)o[k]=el2.value.trim()});
+    await put('settings','familia',Object.assign({},o,{by:me,at:nowIso()}),false);log('actualizó los datos para la familia');if(document.activeElement)document.activeElement.blur();toast('Guardado');schedule();return}
   if(f.id==='gsearch'){e.preventDefault();clearTimeout(gTimer);infoQuery=$('#g-q').value.trim();gUpdate();if(document.activeElement)document.activeElement.blur();return}
   if(f.id==='bform'){e.preventDefault();const at=new Date($('#b-at').value);if(isNaN(at)){toast('Revisá el día y la hora');return}
     const w=parseInt(String($('#b-w').value).replace(/\D/g,''),10);const l=parseFloat(String($('#b-l').value).replace(',','.'));
@@ -1416,7 +1509,7 @@ document.addEventListener('change',async e=>{const el=e.target;
 document.querySelectorAll('.tabbar button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='info'&&view==='info'&&infoTab!=='home'){infoTab='home';docFor=null}view=b.dataset.view;location.hash=view;stageSel=null;if(view==='arranco')monTab=currentStage()==='casa'?'post':'contr';window.scrollTo(0,0);schedule()}));
 function fromHash(){const h=location.hash.slice(1);
   const old={'t-semanas':'semanas','t-docs':'docs','t-parto':'parto','t-clase':'clase1','t-clase2':'clase2','t-trabajo':'trabajo'};
-  if(old[h]){view='info';infoTab=old[h];docFor=null}else if(h==='monitor'){view='arranco';monTab='contr'}else if(['hoy','etapas','contactos','musica','info','arranco','bolsos','nacio'].includes(h))view=h;schedule()}
+  if(old[h]){view='info';infoTab=old[h];docFor=null}else if(h==='monitor'){view='arranco';monTab='contr'}else if(['hoy','etapas','contactos','musica','info','arranco','bolsos','nacio','familia'].includes(h))view=h;schedule()}
 window.addEventListener('hashchange',fromHash);fromHash();
 
 setTopH();window.addEventListener('resize',setTopH);if(window.ResizeObserver)new ResizeObserver(setTopH).observe($('.top'));
