@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coaching de inversión con IA en Argentina | Adrián Royffer</title>
+<meta name="description" content="Armo en tu Claude o Gemini un sistema que mide tu riesgo real, registra por qué tenés cada posición y cuestiona tus decisiones. Sin recomendar qué comprar.">
+<link rel="canonical" href="https://untaladro.github.io/invertir-con-ia/">
+<meta name="author" content="Adrián Royffer">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:title" content="Todos tienen perfil agresivo mientras la comitente sube">
+<meta property="og:description" content="Un sistema en tu propia IA para medir tu riesgo real, registrar tus decisiones y cuestionarlas antes de tomarlas.">
+<meta property="og:url" content="https://untaladro.github.io/invertir-con-ia/">
+<meta property="og:image" content="https://untaladro.github.io/invertir-con-ia/og.jpg">
+<meta property="og:site_name" content="Adrián Royffer">
+<meta property="og:image:alt" content="Adrián Royffer, coaching de inversión con IA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;1,8..60,600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://untaladro.github.io/invertir-con-ia/#adrian",
+      "name": "Adrián Royffer",
+      "jobTitle": "Acompañamiento a inversores en el uso de IA",
+      "image": "https://untaladro.github.io/invertir-con-ia/adrian-royffer.jpg",
+      "email": "mailto:agroyffer@gmail.com",
+      "address": {"@type": "PostalAddress", "addressLocality": "Buenos Aires", "addressCountry": "AR"},
+      "alumniOf": [
+        {"@type": "CollegeOrUniversity", "name": "Universidad de Buenos Aires"},
+        {"@type": "CollegeOrUniversity", "name": "Universidad de San Andrés"}
+      ],
+      "knowsLanguage": ["es", "en", "de"],
+      "sameAs": ["https://www.linkedin.com/in/adrianroyffer"]
+    },
+    {
+      "@type": "ProfessionalService",
+      "name": "Invertir con IA y con criterio",
+      "url": "https://untaladro.github.io/invertir-con-ia/",
+      "provider": {"@id": "https://untaladro.github.io/invertir-con-ia/#adrian"},
+      "areaServed": "AR",
+      "description": "Armado y mantenimiento de un sistema en Claude o Gemini para que inversores con poco tiempo midan su riesgo real, registren el motivo de cada posición y cuestionen sus decisiones. No incluye recomendaciones de inversión ni gestión de fondos.",
+      "offers": [
+        {"@type": "Offer", "name": "Armado del sistema (3 sesiones)", "price": "300", "priceCurrency": "USD", "description": "Precio para los primeros cinco clientes; después USD 450"},
+        {"@type": "Offer", "name": "Mantenimiento mensual", "priceSpecification": {"@type": "UnitPriceSpecification", "price": "60", "priceCurrency": "USD", "unitCode": "MON"}}
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "¿Me vas a decir qué acciones comprar?", "acceptedAnswer": {"@type": "Answer", "text": "No. No recomiendo instrumentos ni momentos de compra o venta. Armo el sistema que te ayuda a decidir con datos y con tus propios objetivos, y la decisión es siempre tuya. Tampoco manejo tu plata ni entro a tus cuentas."}},
+        {"@type": "Question", "name": "¿Cómo uso Claude para invertir sin que me dé la razón?", "acceptedAnswer": {"@type": "Answer", "text": "Separando funciones. Los números salen de los balances presentados, con su fuente, y las cuentas se hacen en código. La revisión de cada decisión la hace otra conversación, que ve el plan y los datos pero no tu razonamiento. Y cada decisión se compara contra haber comprado un índice con la misma plata."}},
+        {"@type": "Question", "name": "¿Tengo que saber de inteligencia artificial?", "acceptedAnswer": {"@type": "Answer", "text": "No. Se aprende en las sesiones de armado. Necesitás una cuenta paga de Claude o Gemini, de unos USD 20 por mes, una computadora y alrededor de una hora por semana."}},
+        {"@type": "Question", "name": "¿Cuánto cuesta?", "acceptedAnswer": {"@type": "Answer", "text": "El armado, en tres sesiones, cuesta USD 300 para los primeros cinco clientes y después USD 450. El mantenimiento mensual cuesta USD 60. Se paga en pesos al dólar MEP del día."}},
+        {"@type": "Question", "name": "¿Cómo sé si me está sirviendo?", "acceptedAnswer": {"@type": "Answer", "text": "Cada mes revisamos cómo funciona tu sistema y si cumplís lo que decidiste. Una vez por año mirás tu resultado contra el de haber comprado un índice con la misma plata."}}
+      ]
+    }
+  ]
+}
+</script>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--ink:#16191d;--ink2:#5b6470;--line:#e2e5ea;--accent:#1f5f8b;--dark:#0f1216;--dark2:#171b21;--dline:#333b46;--dink:#e8ebef;--dink2:#a2acb8;--sky:#5aa3d6;--bad:#b3261e;--warn:#a86413;--serif:"Source Serif 4",Georgia,serif;--sans:"Libre Franklin",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:17px}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(38px,5.4vw,66px)}
+h2{font-size:clamp(28px,3.6vw,44px)}
+h3{font-size:20px;line-height:1.25}
+em{font-style:italic;color:var(--sky)}
+.light em{color:var(--accent)}
+p{margin:0}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+section{padding:88px 0}
+.dark{background:var(--dark);color:var(--dink)}
+.mid{background:#232b36;color:var(--dink)}
+.white{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.label{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.dark .label,.mid .label{color:var(--dink2)}
+.lead{font-size:19px;color:var(--ink2);max-width:640px}
+.dark .lead,.mid .lead{color:var(--dink2)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.card p{color:var(--ink2)}
+.mid .card{background:transparent;border-color:var(--dline)}
+.mid .card p{color:var(--dink2)}
+.num{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent)}
+.mid .num{color:var(--sky)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;font-weight:700;text-decoration:none}
+.btn-main{background:var(--sky);color:var(--dark)}
+.btn-ghost{border:1px solid var(--dline);color:var(--dink)}
+.row{display:flex;flex-wrap:wrap;gap:48px}
+.row>.side{flex:1 1 300px}
+.row>.body{flex:999 1 480px;min-width:0}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px}
+.brand small{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--dink2);margin-left:10px}
+.hero{display:flex;flex-wrap:wrap;gap:56px;align-items:center;padding:40px 0 96px}
+.hero .text{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:24px}
+.tool{flex:1 1 340px;max-width:440px;background:var(--dark2);border:1px solid #262c35;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--dline);background:#1c2129;color:var(--dink);font:600 14px var(--mono);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--sky);border-color:var(--sky);color:var(--dark)}
+.out{background:#2b1614;border-radius:10px;padding:16px}
+.out .big{font:600 34px var(--mono);color:var(--dink)}
+.out .loss{font:14px var(--mono);color:#f2837a}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.split .you{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px}
+.split .ai{background:#232b36;color:var(--dink);border-radius:10px;padding:24px}
+.split ul{margin:12px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.errors{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.errors li{background:var(--panel);border:1px solid var(--line);border-left:0;border-radius:10px;padding:20px 22px}
+.errors strong{display:block;font-family:var(--serif);font-size:19px;margin-bottom:6px}
+.errors span{color:var(--ink2)}
+.price{background:var(--dark);color:var(--dink);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.price .amt{font:600 30px var(--mono);color:var(--sky)}
+.price small{color:var(--dink2);font-size:13px}
+.need{border:1px dashed #8b95a1;border-radius:10px;padding:16px;font-size:15px;color:var(--ink2)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.steps li{display:flex;gap:18px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.steps li b{display:block;font-size:18px}
+.steps li span{color:var(--ink2)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 22px}
+summary{cursor:pointer;font-weight:600;font-size:18px}
+details p{margin-top:10px;color:var(--ink2)}
+.about{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.about img{width:200px;height:250px;object-fit:cover;border-radius:10px}
+.about .t{flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:16px;font-family:var(--serif);font-size:19px}
+footer p{font-size:13px;color:#8b95a1;padding:24px 0 36px;border-top:1px solid #262c35}
+</style>
+</head>
+<body>
+
+<div class="dark">
+<header><div class="wrap">
+<span class="brand">Adrián Royffer<small>inversión + IA</small></span>
+<a class="btn btn-ghost" href="https://wa.me/5491168380688">Escribime por WhatsApp</a>
+</div></header>
+
+<main>
+<div class="wrap hero">
+<div class="text">
+<h1>Todos tienen perfil agresivo mientras la comitente <em>sube</em>.</h1>
+<p class="lead">El problema aparece cuando baja. Te ayudo a armar en tu propia IA un sistema que mide cuánto riesgo podés asumir de verdad, registra por qué tenés cada posición y cuestiona tus decisiones antes de que las tomes. Vos ponés los objetivos. No te digo qué comprar.</p>
+<p style="color:var(--dink2);font-size:16px;max-width:640px">Es un servicio de coaching para usar Claude o Gemini al invertir, pensado para inversores en Argentina con poco tiempo: te armo un sistema que mide tu riesgo, anota por qué compraste cada cosa y discute tus decisiones, sin recomendarte instrumentos.</p>
+<p><a class="btn btn-main" href="https://wa.me/5491168380688">Coordinemos una primera charla</a></p>
+</div>
+<div class="tool" aria-labelledby="prueba">
+<div class="label" id="prueba">Prueba de estrés</div>
+<div style="color:var(--dink2);font-size:15px">¿Cuánto tenés invertido?</div>
+<div class="pills" id="amounts">
+<button class="pill" data-v="5000" aria-pressed="false">USD 5.000</button>
+<button class="pill" data-v="20000" aria-pressed="true">USD 20.000</button>
+<button class="pill" data-v="50000" aria-pressed="false">USD 50.000</button>
+</div>
+<div style="color:var(--dink2);font-size:15px">¿Y si mañana baja…?</div>
+<div class="pills" id="drops">
+<button class="pill" data-v="0.10" aria-pressed="false">−10%</button>
+<button class="pill" data-v="0.25" aria-pressed="false">−25%</button>
+<button class="pill" data-v="0.40" aria-pressed="true">−40%</button>
+<button class="pill" data-v="0.55" aria-pressed="false">−55%</button>
+</div>
+<div class="out" aria-live="polite">
+<div class="label" style="color:#f2837a">Tu comitente queda en</div>
+<div class="big" id="after">USD 12.000</div>
+<div class="loss" id="loss">−USD 8.000 en el resumen del mes</div>
+</div>
+<p style="font-size:15px">¿Vendés, esperás o comprás más? Si no lo sabés hoy, ese día tampoco lo vas a saber.</p>
+</div>
+</div>
+</main>
+</div>
+
+<section class="light">
+<div class="wrap stack" style="gap:32px">
+<h2>Lo que veo <em>todo el tiempo</em></h2>
+<div class="grid">
+<div class="card"><span class="num" style="color:var(--bad)">01</span><h3>"Voy a largo plazo"</h3><p>Y a los tres meses querés vender, porque subió mucho o porque no se mueve, y no sabés bien por qué la compraste.</p></div>
+<div class="card"><span class="num" style="color:var(--bad)">02</span><h3>"Tolerancia alta"</h3><p>Es lo que marcaste en el test del broker. Después la cartera bajó 30% y no pudiste dormir.</p></div>
+<div class="card"><span class="num" style="color:var(--warn)">03</span><h3>Comprás lo mismo que todos</h3><p>Las mismas tecnológicas grandes, sin saber si era tu momento, con cuánta plata ni contra qué alternativa.</p></div>
+<div class="card"><span class="num" style="color:var(--warn)">04</span><h3>La IA te dice que sí</h3><p>Le preguntás si tu idea es buena y muchas veces te dice que sí, por cómo se lo preguntaste.</p></div>
+</div>
+</div>
+</section>
+
+<section class="white light">
+<div class="wrap stack" style="gap:32px">
+<h2>Qué ponés vos y qué hace la <em>IA</em></h2>
+<div class="split">
+<div class="you"><div class="label">Vos</div><ul>
+<li>Para qué es la plata y cuándo la vas a necesitar.</li>
+<li>Quién depende de vos, qué no estás dispuesto a arriesgar y qué objetivos compartís con tu pareja o tu familia.</li>
+<li>La decisión final.</li>
+</ul></div>
+<div class="ai"><div class="label" style="color:var(--sky)">Tu IA</div><ul>
+<li>Buscar los datos en la fuente y hacer las cuentas.</li>
+<li>Medir cuánto puede caer lo que tenés, en plata tuya, y avisarte cuando una posición ya pesa más de lo que decidiste.</li>
+<li>Anotar por qué compraste cada cosa y cuestionarlo desde otra instancia, que no ve tu razonamiento.</li>
+</ul></div>
+</div>
+</div>
+</section>
+
+<section class="light">
+<div class="wrap row">
+<div class="side stack"><span class="label">Aprender a usarla</span><h2>Por qué la IA te da la <em>razón</em></h2></div>
+<div class="body stack lead" style="max-width:none">
+<p>Lo que te devuelve depende de cómo le preguntás, del contexto que le diste, de las instrucciones que tiene y de cómo está armado el sistema. Los propios laboratorios documentaron que estos modelos tienden a darle la razón a quien les pregunta (<a href="https://arxiv.org/abs/2310.13548">Anthropic, 2023</a>; <a href="https://openai.com/index/sycophancy-in-gpt-4o/">OpenAI, 2025</a>).</p>
+<p>No hace falta que aprendas cómo funciona una red neuronal. Hace falta que sepas cuándo la herramienta te está ayudando y cuándo te está confirmando lo que ya pensabas.</p>
+</div>
+</div>
+</section>
+
+<section class="mid" id="proceso">
+<div class="wrap stack" style="gap:32px">
+<div class="stack" style="max-width:760px"><span class="label">El proceso</span><h2>Cómo uso la IA para <em>analizar</em> una empresa</h2><p class="lead">No le pregunto qué opina. Le doy un procedimiento que fui puliendo durante meses, y es el mismo que adaptamos para vos.</p></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+<div class="card"><span class="num">01</span><h3>Los números salen de los balances</h3><p>Los presentados ante la SEC o la CNV, no de la memoria de la IA ni de una nota. Cada número lleva su link, y en empresas argentinas se usan los estados reexpresados por inflación.</p></div>
+<div class="card"><span class="num">02</span><h3>Las cuentas se corren en código</h3><p>Márgenes, deuda y flujo de caja, de tres a cinco años y contra la competencia. Si un dato no está, se dice.</p></div>
+<div class="card"><span class="num">03</span><h3>La valuación es un rango</h3><p>Una planilla con fórmulas a la vista y una tabla que muestra cuánto cambia el valor si me equivoco en el crecimiento o en la tasa.</p></div>
+<div class="card"><span class="num">04</span><h3>La revisión la hace otra instancia</h3><p>Lee el plan y los datos, pero no mi razonamiento, porque si lo ve tiende a darme la razón. Cada objeción tiene que traer un número y su fuente.</p></div>
+<div class="card"><span class="num">05</span><h3>Esa crítica también se mide</h3><p>Queda anotado qué objetó y qué pasó después. Si con suficientes casos no acierta más que yo, la dejo de usar.</p></div>
+<div class="card"><span class="num">06</span><h3>Todo se compara con no elegir nada</h3><p>Cada decisión se mide contra haber comprado el índice con la misma plata y en las mismas fechas.</p></div>
+</div>
+</div>
+</section>
+
+<section class="light">
+<div class="wrap stack" style="gap:32px">
+<div class="stack" style="max-width:760px"><span class="label">Casos reales</span><h2>Para qué la uso <em>yo</em></h2></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+<div class="card"><span class="num">Gráficos</span><h3>Cuando TradingView limitó los dibujos</h3><p>El plan gratuito pasó a permitir 30 dibujos por gráfico y mucha gente se pasó días borrando líneas a mano. Yo dejé un agente de Claude recorriendo mis gráficos y limpiándolos mientras hacía otra cosa.</p></div>
+<div class="card"><span class="num">Trámites</span><h3>Un alta comercial sin buscar papeles</h3><p>Me pidieron documentación para un alta. La IA encontró en mi correo el DNI escaneado y el certificado de un examen, completó los formularios y me dejó el mail listo para revisar y mandar.</p></div>
+<div class="card"><span class="num">Tesis</span><h3>Lo que hablo queda anotado</h3><p>Cuando explico por qué mantengo o vendo algo, una instrucción guardada lo registra sola en mi bitácora, con el plazo y el dato que me haría cambiar de idea, y me avisa si mi razón cambió sin un motivo nuevo.</p></div>
+</div>
+</div>
+</section>
+
+<section class="white light" id="errores">
+<div class="wrap stack" style="gap:32px">
+<div class="stack" style="max-width:780px"><span class="label">Invierto desde 2019</span><h2>Errores que cometo, y que casi <em>todos</em> cometemos</h2><p class="lead">Manejo mis carteras y acompaño las de mi grupo familiar. Le dedico horas todas las semanas y estos errores igual aparecen.</p></div>
+<ul class="errors">
+<li><strong>Promediar a la baja algo en lo que creo mucho</strong><span>El problema no es el precio promedio. Es que la posición crece más allá del riesgo que había decidido aceptar, sin un criterio de cuándo ni cuánto agregar.</span></li>
+<li><strong>Mezclar la lógica de largo plazo con la táctica</strong><span>Comprar algo de largo plazo porque hoy está barato, o quedarme con un trade que salió mal diciendo que es de largo plazo. Lo de largo plazo se compra con aportes fijos, mirando la tesis y no el precio del día.</span></li>
+<li><strong>Comprar porque es enorme y cayó</strong><span>Una marca muy conocida que viene bajando hace años no es una oportunidad por eso solo.</span></li>
+<li><strong>Entrar por una señal técnica cuando la tesis era otra</strong><span>El gráfico daba bien, pero lo que tenía que pasar para que funcionara era algo que no estaba mirando.</span></li>
+<li><strong>Dejar las tesis dispersas</strong><span>Las pienso y las hablo con la IA en un montón de conversaciones, y después no quedan en ningún lado donde las pueda revisar.</span></li>
+<li><strong>Confundir método con racha</strong><span>Unos meses buenos con pocas operaciones no prueban que el método funcione.</span></li>
+</ul>
+<p class="lead" style="max-width:780px">Con fuerza de voluntad no se van. Lo que ayuda es que queden anotados y que un sistema te los ponga delante antes de repetirlos, y ese sistema es el que te armo.</p>
+</div>
+</section>
+
+<section class="light" id="como">
+<div class="wrap row">
+<div class="side stack">
+<h2>Cómo funciona</h2>
+<p class="lead">Primero se arma y después se mantiene, porque lo que se puede hacer con IA cambia todos los meses.</p>
+<div class="price"><span class="label">Armado · 3 sesiones</span><span class="amt">USD 300</span><small>Para los primeros cinco clientes. Después, USD 450.</small></div>
+<div class="price"><span class="label">Mantenimiento mensual</span><span class="amt">USD 60</span><small>Incluye una sesión de revisión por mes. Todo se paga en pesos al MEP del día.</small></div>
+<div class="need">Qué necesitás: una cuenta paga de Claude o Gemini (unos USD 20 por mes, te ayudo a elegir cuál), una computadora y alrededor de una hora por semana.</div>
+</div>
+<ol class="steps body">
+<li><span class="num">01</span><div><b>Primera charla, sin costo</b><span>Vemos si esto te sirve antes de comprometer nada.</span></div></li>
+<li><span class="num">02</span><div><b>Tres sesiones de armado</b><span>Tus objetivos, cómo medir el riesgo real de lo que tenés y el sistema funcionando en tu IA.</span></div></li>
+<li><span class="num">03</span><div><b>Qué te queda armado</b><span>Instrucciones, skills, sesiones que se controlan entre sí y, si te sirve, tu propio tablero, todo dentro de tu IA.</span></div></li>
+<li><span class="num">04</span><div><b>Revisión mensual</b><span>Revisamos el sistema y qué novedades sumar. Una vez por año, tu resultado contra el índice.</span></div></li>
+</ol>
+</div>
+</section>
+
+<section class="white light" id="preguntas">
+<div class="wrap stack" style="gap:24px;max-width:860px">
+<h2>Preguntas frecuentes</h2>
+<details open><summary>¿Me vas a decir qué acciones comprar?</summary><p>No. No recomiendo instrumentos ni momentos de compra o venta. Armo el sistema que te ayuda a decidir con datos y con tus propios objetivos, y la decisión es siempre tuya. Tampoco manejo tu plata ni entro a tus cuentas.</p></details>
+<details><summary>¿Cómo uso Claude para invertir sin que me dé la razón?</summary><p>Separando funciones. Los números salen de los balances presentados, con su fuente, y las cuentas se hacen en código. La revisión de cada decisión la hace otra conversación, que ve el plan y los datos pero no tu razonamiento. Y cada decisión se compara contra haber comprado un índice con la misma plata.</p></details>
+<details><summary>¿Tengo que saber de inteligencia artificial?</summary><p>No. Se aprende en las sesiones de armado.</p></details>
+<details><summary>¿Cuánto cuesta?</summary><p>El armado, en tres sesiones, cuesta USD 300 para los primeros cinco clientes y después USD 450. El mantenimiento cuesta USD 60 por mes. Se paga en pesos al dólar MEP del día.</p></details>
+<details><summary>¿Cómo sé si me está sirviendo?</summary><p>Cada mes revisamos cómo funciona tu sistema y si cumplís lo que decidiste. Una vez por año mirás tu resultado contra el de haber comprado un índice con la misma plata.</p></details>
+</div>
+</section>
+
+<section class="light">
+<div class="wrap about">
+<img src="adrian-royffer.jpg" alt="Adrián Royffer" width="200" height="250" loading="lazy">
+<div class="t">
+<h2>Sobre mí</h2>
+<p>Soy Adrián Royffer. Durante cuatro años estuve a cargo del soporte y las cuentas de Exchange.art, un marketplace sobre Solana con equipo en Estados Unidos, donde terminé reconstruyendo buena parte de la operación sobre agentes de IA. Antes fui asesor del Directorio del Banco de la Nación Argentina y trabajé en cooperación académica con el DAAD.</p>
+<p>Soy licenciado en Ciencia Política por la UBA y tengo una maestría en Educación por la Universidad de San Andrés. Eso es lo que más uso acá: ver cuándo uno cree que está haciendo una cosa y está haciendo otra.</p>
+<p>En 2026 aprobé el examen de idoneidad en Mercado de Capitales de la CNV y armé un simulador gratuito para quienes lo preparan. Aprobar el examen no me habilita a asesorar ni a operar por terceros, no estoy inscripto como agente ante la CNV, y por eso este servicio no incluye recomendaciones.</p>
+</div>
+</div>
+</section>
+
+<div class="dark">
+<section>
+<div class="wrap stack" style="align-items:center;text-align:center;gap:22px">
+<h2 style="font-size:clamp(32px,4.4vw,54px);max-width:820px">Hacé la prueba de estrés <em>antes</em> de que la haga el mercado</h2>
+<p style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center"><a class="btn btn-main" href="https://wa.me/5491168380688">Escribime por WhatsApp</a><a class="btn btn-ghost" href="mailto:agroyffer@gmail.com">agroyffer@gmail.com</a></p>
+</div>
+</section>
+<footer><div class="wrap"><p>Este servicio es de educación y acompañamiento en el uso de herramientas y en la toma de decisiones. No constituye asesoramiento financiero ni recomendación de inversión personalizada, y no implica la gestión de fondos de terceros. Buenos Aires, Argentina.</p></div></footer>
+</div>
+
+<script>
+(function(){
+  var a=20000,d=0.40;
+  function fmt(n){return 'USD '+Math.round(n).toLocaleString('es-AR');}
+  function draw(){
+    document.getElementById('after').textContent=fmt(a*(1-d));
+    document.getElementById('loss').textContent='−'+fmt(a*d)+' en el resumen del mes';
+  }
+  function bind(id,set){
+    var btns=document.querySelectorAll('#'+id+' .pill');
+    btns.forEach(function(b){b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-pressed','false');});
+      b.setAttribute('aria-pressed','true'); set(parseFloat(b.dataset.v)); draw();
+    });});
+  }
+  bind('amounts',function(v){a=v;}); bind('drops',function(v){d=v;});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Invertir con IA y con criterio (Adrián Royffer)
+
+> Coaching de inversión con IA en Argentina: armado y mantenimiento de un sistema en Claude o Gemini para que inversores con poco tiempo midan su riesgo real, registren el motivo de cada posición y cuestionen sus decisiones. No incluye recomendaciones de inversión ni gestión de fondos.
+
+- Público: inversores en Argentina, de 30 a 55 años, con algo invertido y poco tiempo.
+- Precios: armado en 3 sesiones, USD 300 para los primeros cinco clientes y después USD 450; mantenimiento USD 60 por mes. Se paga en pesos al dólar MEP del día. El cliente necesita su propia cuenta paga de Claude o Gemini.
+- Contacto: por WhatsApp o mail, desde la página.
+
+## Páginas
+
+- [Invertir con IA y con criterio](https://untaladro.github.io/invertir-con-ia/): qué incluye el servicio, cómo funciona, precios, errores comunes, preguntas frecuentes y contacto.

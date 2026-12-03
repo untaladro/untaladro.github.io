@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /invertir-con-ia/
+Disallow: /luisa/
+Disallow: /functions/
+Disallow: /__/
+Sitemap: https://untaladro.github.io/sitemap.xml
