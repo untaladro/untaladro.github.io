@@ -970,7 +970,7 @@ const IC2={note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function coverHtml(x){return x.img&&/^https:\/\//.test(x.img)?'<img class="cover" src="'+esc(x.img)+'" alt="" loading="lazy">':'<span class="cover">'+IC2.note+'</span>'}
 function songRow(x,s,likes){const mine=!!(x.likes&&x.likes[me]);const n=likes(x);const chosen=s.cancion===x.id;
   const meta=[x.artist||'',x.fromSp?'desde Spotify':'propuso '+nm(x.by)].filter(Boolean).join(' · ');
-  const st=x.gone?'<span class="gone">Ya no está en la playlist</span>':(x.uri&&!x.inPlaylist?'por pasar a Spotify':'');
+  const st=x.gone?'<span class="gone">No está en la playlist</span>':(x.uri&&!x.inPlaylist?'por pasar a Spotify':'');
   return '<div class="song2'+(chosen?' chosen':'')+'" data-song="'+esc(x.id)+'"><button class="sbody" data-act="songmenu" data-id="'+esc(x.id)+'">'+coverHtml(x)+'<span class="stx"><span class="t">'+(chosen?'★ ':'')+esc(x.title)+'</span><span class="a">'+(st?st+' · ':'')+esc(meta)+'</span></span></button>'+
     '<button class="heart" aria-pressed="'+mine+'" data-act="like" data-id="'+esc(x.id)+'" aria-label="Me gusta">'+(mine?'♥':'♡')+' '+n+'</button>'+
     '<span class="grip" role="img" aria-label="Arrastrar para cambiar de lista">'+IC2.grip.replace(' style="width:16px;height:16px;vertical-align:-3px"','')+'</span></div>'}
@@ -979,7 +979,7 @@ function songSheet(id){const x=D.songs[id];if(!x)return;const s=settings();const
   h+='<a class="btn primary block" href="'+esc(ok?x.link:spotifySearch(x))+'" target="_blank" rel="noopener">'+(ok?'Escuchar en Spotify':'Buscar en Spotify')+'</a>';
   h+='<p class="glabel" style="margin:4px 0 -4px">Mover a</p><div class="seg">'+MOMENTS.map(([m])=>'<button aria-pressed="'+(m===k)+'" data-act="songmove" data-id="'+esc(id)+'" data-m="'+m+'">'+MOMENT_SHORT[m]+'</button>').join('')+'</div>';
   if(k==='nace')h+='<button class="btn block" data-act="cancion" data-id="'+esc(id)+'">'+(s.cancion===id?'Dejar de elegirla para cuando nazca':'★ Elegirla para cuando nazca')+'</button>';
-  if(x.gone)h+='<button class="btn block" data-act="spreadd" data-id="'+esc(id)+'">Volver a agregarla a la playlist</button>';
+  if(x.gone)h+='<button class="btn block" data-act="spreadd" data-id="'+esc(id)+'">Agregarla a la playlist</button>';
   if(!x.uri)h+='<button class="btn block" data-act="inpl" data-id="'+esc(id)+'">'+(x.inPlaylist?'Sacar la marca de playlist':'Ya la agregué a Spotify')+'</button>';
   if(x.by===me||!x.by)h+='<button class="btn ghost block" style="color:var(--urgent)" data-act="delsong" data-id="'+esc(id)+'">Borrar de la lista</button>';
   openSheet('<div class="opts">'+h+'</div>','.btn.primary')}
@@ -1034,8 +1034,64 @@ async function sp(path,opt){
   if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||('Spotify respondió '+r.status));e.status=r.status;throw e}
   return j;
 }
-function spPlaylist(){const s=settings();if(s.spPlaylist&&s.spPlaylist.id)return s.spPlaylist;
-  const m=String(s.playlist||'').match(/open\.spotify\.com\/playlist\/([A-Za-z0-9]+)/);return m?{id:m[1],url:'https://open.spotify.com/playlist/'+m[1]}:null}
+/* Playlists: pueden guardar varias; una sola es la que se usa (ahí se agregan los temas y de ahí se traen) */
+function plId(u){const m=String(u||'').match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/([A-Za-z0-9]+)/);return m?m[1]:null}
+function plUrl(id){return 'https://open.spotify.com/playlist/'+id}
+function plName(p){return (p&&p.name)||'Playlist sin nombre'}
+function legacyPl(s){if(s.spPlaylist&&s.spPlaylist.id)return s.spPlaylist;const id=plId(s.playlist);return id?{id,url:plUrl(id)}:null}
+function plList(){const s=settings();return Object.entries(s.playlists||{}).map(([id,p])=>Object.assign({id},p)).sort((a,b)=>(a.at||'')<(b.at||'')?-1:1)}
+function spPlaylist(){const s=settings();
+  if(s.playlists){const id=s.plActive;const p=id&&s.playlists[id];return p?Object.assign({},p,{id,url:plUrl(id)}):null}
+  return legacyPl(s)}
+async function setMain(patch){await put('settings','main',Object.assign({},settings(),patch),false)}
+async function plSave(id,data){const s=settings();const pls=Object.assign({},s.playlists||{});pls[id]=Object.assign({},pls[id]||{},data);await setMain({playlists:pls})}
+/* Cambiar la playlist en uso. keep: sumarle los temas de la app; si no, quedan marcados "No está en la playlist" */
+async function plActivate(id,keep,quiet){const s=settings();const p=(s.playlists||{})[id];if(!p)return;
+  await setMain({plActive:id});
+  for(const [sid,x] of Object.entries(D.songs)){if(!x.uri)continue;await put('songs',sid,keep?{inPlaylist:false,gone:false}:{inPlaylist:false,gone:true})}
+  spPullAt=0;spMsg='';spFailAt=0;
+  if(!quiet)log('cambió la playlist de Spotify a "'+plName(p)+'"');
+  toast('Ahora usan "'+plName(p)+'"');spMeta(id);spSyncSoon();setTimeout(()=>spPull(true),300)}
+function plUseFlow(id){const s=settings();const p=(s.playlists||{})[id];if(!p)return;
+  const n=Object.values(D.songs).filter(x=>x.uri).length;
+  if(!n){closeSheet();plActivate(id,false);return}
+  openSheet('<div class="opts"><h2 id="sheetTitle">Usar "'+esc(plName(p))+'"</h2><p style="margin:0">Ya tienen '+n+(n===1?' tema':' temas')+' de Spotify en la app. ¿Los sumamos a esta playlist?</p>'+
+    '<button class="btn primary block" data-act="plgo" data-id="'+esc(id)+'" data-keep="1">Sí, sumarlos</button>'+
+    '<button class="btn block" data-act="plgo" data-id="'+esc(id)+'" data-keep="0">No, dejarla como está</button>'+
+    '<p class="small muted" style="margin:0">Si no los suman, quedan en la app marcados "No está en la playlist" y se pueden sumar después, de a uno o todos juntos.</p>'+
+    '<button class="btn ghost block" data-act="close">Cancelar</button></div>')}
+function plSheet(id){const s=settings();const p=(s.playlists||{})[id];if(!p)return;const act=s.plActive===id;
+  let h='<h2 id="sheetTitle">'+esc(plName(p))+'</h2><p class="small muted" style="margin:0">'+(act?'Es la que usan: los temas que proponen se agregan acá.':'Guardada en la app, sin usar.')+(p.ownerName?' Es de '+esc(p.ownerName)+'.':'')+'</p>';
+  h+='<a class="btn primary block" href="'+esc(plUrl(id))+'" target="_blank" rel="noopener">Abrir en Spotify</a>';
+  if(!act)h+='<button class="btn block" data-act="pluse" data-id="'+esc(id)+'">Usar esta playlist</button>';
+  h+='<form id="pledit" class="opts" data-id="'+esc(id)+'"><p class="glabel" style="margin:4px 0 -4px">Editar</p><label class="f" for="ple-name">Nombre<input id="ple-name" autocomplete="off" value="'+esc(p.name||'')+'"></label><label class="f" for="ple-url">Link<input id="ple-url" type="url" inputmode="url" value="'+esc(plUrl(id))+'"></label><button class="btn" type="submit">Guardar cambios</button></form>';
+  h+='<button class="btn ghost block" style="color:var(--urgent)" data-act="pldel" data-id="'+esc(id)+'">Quitarla de la app</button><p class="small muted" style="margin:0">Quitarla de la app no la borra de Spotify.</p>';
+  openSheet('<div class="opts">'+h+'</div>','.btn.primary')}
+let plMine=null;
+async function plMineSheet(){if(!navigator.onLine){toast('Hace falta señal');return}
+  openSheet('<div class="opts"><h2 id="sheetTitle">Tus playlists de Spotify</h2><p class="small muted">Cargando…</p></div>');
+  try{const items=[];let next='/me/playlists?limit=50';let g=0;
+    while(next&&g++<4){const j=await sp(next);((j&&j.items)||[]).forEach(x=>x&&x.id&&items.push(x));next=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}
+    plMine=items;const have=settings().playlists||{};
+    let h='<h2 id="sheetTitle">Tus playlists de Spotify</h2>';
+    if(!items.length)h+='<p class="empty">No encontramos playlists en tu cuenta.</p>';
+    h+=items.map((x,i)=>{const img=((x.images||[]).slice(-1)[0]||{}).url;const ya=!!have[x.id];
+      return '<div class="song" style="grid-template-columns:48px 1fr auto;align-items:center">'+(img&&/^https:\/\//.test(img)?'<img src="'+esc(img)+'" alt="" width="48" height="48" style="border-radius:8px">':'<span></span>')+'<div><div class="t">'+esc(x.name||'Sin nombre')+'</div><div class="a">'+esc((x.owner&&x.owner.display_name)||'')+'</div></div><button class="btn'+(ya?' ghost':' primary')+'" data-act="plpick" data-id="'+i+'"'+(ya?' disabled':'')+'>'+(ya?'Ya está':'Cargar')+'</button></div>'}).join('');
+    h+='<button class="btn ghost block" data-act="close">Cerrar</button>';
+    if(sheetOpen)openSheet('<div class="opts">'+h+'</div>')}
+  catch(err){closeSheet();toast('No se pudieron traer: '+err.message)}}
+/* Completa nombre y dueño desde Spotify */
+async function spMeta(id){if(!spOn()||!navigator.onLine||!canWrite)return;
+  try{const j=await sp('/playlists/'+id+'?fields=name,owner(id,display_name)');const cur=(settings().playlists||{})[id];if(!cur||!j)return;
+    const d={owner:(j.owner&&j.owner.id)||null,ownerName:(j.owner&&j.owner.display_name)||null};if(!cur.name&&j.name)d.name=j.name;
+    if(d.owner!==cur.owner||d.ownerName!==cur.ownerName||d.name)await plSave(id,d)}catch(e){}}
+/* Una sola vez: pasa la playlist vieja a la lista nueva y deja en uso "Luisa" (la de Camila) */
+const PL_LUISA='4X24MuotEfBz1d9VrNd3lW';
+async function migratePlaylists(){const s=settings();if(s.playlists||!canWrite||!loaded)return;
+  const pls={};const old=legacyPl(s);
+  if(old&&old.id!==PL_LUISA)pls[old.id]={name:'Llegada de Luisa',owner:old.owner||null,ownerName:old.ownerName||null,at:'2026-11-29T00:00:00.000Z'};
+  pls[PL_LUISA]={name:'Luisa',ownerName:'Camila R',owner:null,at:nowIso()};
+  await setMain({playlists:pls});await plActivate(PL_LUISA,false,true);log('la playlist de Spotify pasó a ser "Luisa"')}
 function collectUris(o,out){if(!o||typeof o!=='object')return out;if(typeof o.uri==='string'&&/^spotify:(track|episode):/.test(o.uri))out.add(o.uri);for(const k in o)if(o[k]&&typeof o[k]==='object')collectUris(o[k],out);return out}
 async function spSync(){
   const pl=spPlaylist();if(spSyncing||!spOn()||!pl||!navigator.onLine)return;
@@ -1057,6 +1113,7 @@ let spPullAt=0,spPulling=false;
 async function spPull(force){
   const pl=spPlaylist();if(spPulling||spSyncing||!spOn()||!pl||!navigator.onLine||!loaded||!canWrite)return;
   if(!force&&Date.now()-spPullAt<30000)return;spPullAt=Date.now();spPulling=true;const t0=nowIso();
+  if(settings().playlists&&!pl.owner)spMeta(pl.id);
   try{
     const items=[];let next='/playlists/'+pl.id+'/items?limit=50&market=AR';let g=0;
     while(next&&g++<20){const j=await sp(next);((j&&j.items)||[]).forEach(it=>items.push(it));next=j&&j.next?j.next.replace('https://api.spotify.com/v1',''):null}
@@ -1089,21 +1146,28 @@ function vMusica(){
     if(!on)sh+='<p class="small">Conectá tu cuenta de Spotify en este celu para buscar temas y que se agreguen solos a la playlist.</p><button class="btn primary block" data-act="spconnect">Conectar Spotify</button>';
     else sh+='<div class="row"><span class="grow small">Conectado como <b>'+esc((spu&&spu.name)||'tu cuenta')+'</b></span><button class="btn ghost" data-act="spdisconnect">Desconectar</button></div>';
   }
+  // Playlists guardadas: una en uso, las demás a mano
+  const pls=plList();const act=s.plActive;
+  sh+='<p class="glabel" style="margin:14px 0 4px">Playlists</p>';
+  if(pls.length)sh+='<div class="opts">'+pls.map(p=>'<button class="btn block" style="justify-content:space-between;text-align:left" data-act="plmenu" data-id="'+esc(p.id)+'"><span>'+esc(plName(p))+(p.ownerName?' <span class="small muted">· '+esc(p.ownerName)+'</span>':'')+'</span>'+(p.id===act?'<span class="pill ok">En uso</span>':'<span class="small muted">Editar</span>')+'</button>').join('')+'</div>';
+  else if(!pl)sh+='<p class="small muted" style="margin:0">Todavía no cargaron ninguna.</p>';
+  if(pls.length&&!pl)sh+='<p class="small" style="margin:6px 0 0">Ninguna está en uso: tocá una y elegí "Usar esta playlist".</p>';
   if(pl){
-    sh+='<div class="row" style="margin-top:10px"><a class="btn primary grow" href="'+esc(pl.url||('https://open.spotify.com/playlist/'+pl.id))+'" target="_blank" rel="noopener">Abrir la playlist en Spotify</a></div>';
-    const pend=songs.filter(x=>x.uri&&!x.inPlaylist).length;
+    const pend=songs.filter(x=>x.uri&&!x.inPlaylist&&!x.gone).length;const out=songs.filter(x=>x.uri&&x.gone).length;
     if(on&&pend)sh+='<p class="small muted">'+pend+(pend===1?' tema por pasar':' temas por pasar')+' a Spotify'+(navigator.onLine?'…':' cuando vuelva la señal.')+'</p>';
-    if(pl.owner&&spu&&pl.owner!==spu.id)sh+='<p class="small muted">La playlist la creó '+esc(pl.ownerName||'el otro')+'. Para que se agreguen temas desde tu cuenta, aceptá la invitación de colaborador que te manda desde Spotify.</p>';
-  }else if(on){
-    sh+='<button class="btn block" style="margin-top:10px" data-act="spcreate">Crear la playlist "Llegada de Luisa" en Spotify</button><p class="small muted">Se crea privada y colaborativa en tu cuenta. Después la compartís con el otro desde Spotify: Invitar colaboradores.</p>';
+    if(out)sh+='<button class="btn block" style="margin-top:8px" data-act="pladdall">Sumar a "'+esc(plName(pl))+'" '+(out===1?'el tema de la app que no está':'los '+out+' temas de la app que no están')+'</button>';
+    if(pl.owner&&spu&&pl.owner!==spu.id)sh+='<p class="small muted">"'+esc(plName(pl))+'" es de '+esc(pl.ownerName||'la otra cuenta')+'. Para que se agreguen temas desde tu cuenta, tiene que invitarte como colaborador desde Spotify (en la playlist: Invitar colaboradores) y vos aceptar.</p>';
   }
+  sh+='<details style="margin-top:10px"'+(pls.length||pl?'':' open')+'><summary class="small">Cargar otra playlist</summary>';
+  if(on)sh+='<button class="btn block" style="margin-top:8px" data-act="plmine">Elegir de mis playlists de Spotify</button>';
+  sh+='<form id="plform" class="opts" style="margin-top:8px"><label class="f" for="pl-url">'+(on?'O pegá el link':'Link de la playlist')+'<input id="pl-url" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/..." required></label><label class="f" for="pl-name">Nombre (opcional)<input id="pl-name" autocomplete="off" placeholder="Si lo dejás vacío, se usa el de Spotify"></label><label class="row small" style="gap:8px;font-weight:400"><input type="checkbox" id="pl-use" checked style="width:22px;height:22px"> Usarla ahora</label><button class="btn primary" type="submit">Cargar</button></form>';
+  if(on)sh+='<button class="btn ghost block" style="margin-top:6px" data-act="spcreate">Crear una playlist nueva en Spotify</button>';
+  sh+='</details>';
   if(spMsg)sh+='<div class="alert warn" style="margin-top:10px"><div><b class="t">Spotify no respondió</b><span class="small">'+esc(spMsg)+' La lista de acá sigue funcionando igual.</span></div><div class="acts"><button class="btn" data-act="spretry">Reintentar</button></div></div>';
-  if(!pl||musicEdit)sh+='<form id="plform" class="row" style="margin-top:10px"><label class="f grow" for="pl-url" style="font-weight:400"><span class="small">'+(on?'O pegá el link de una playlist que ya tengan':'Link de la playlist (si ya la crearon en Spotify)')+'</span><input id="pl-url" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/..." value="'+esc(s.playlist||'')+'"></label><button class="btn primary" type="submit">Guardar</button></form>';
-  else sh+='<button class="btn ghost small" style="margin-top:6px" data-act="plchange">Cambiar de playlist</button>';
   sh+='<p class="small muted" style="margin:10px 0 0">En el sanatorio puede no haber señal: descarguen la playlist en Spotify para escucharla sin conexión.</p></section>';
-  const spReady=on&&pl&&!musicEdit&&!spMsg;
+  const spReady=on&&pl&&!spMsg;
   if(!spReady)h+=sh;
-  else h+='<a class="btn primary block" href="'+esc(pl.url||('https://open.spotify.com/playlist/'+pl.id))+'" target="_blank" rel="noopener">Abrir la playlist en Spotify</a>';
+  else h+='<a class="btn primary block" href="'+esc(plUrl(pl.id))+'" target="_blank" rel="noopener">Abrir "'+esc(plName(pl))+'" en Spotify</a>';
   // Proponer
   h+='<section class="card"><h2>Proponer un tema</h2><label class="f" for="sg-mom">Para qué momento<select id="sg-mom">'+MOMENTS.map(([k,l])=>'<option value="'+k+'"'+(musicMoment===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>';
   if(on){
@@ -1124,12 +1188,11 @@ function vMusica(){
     if(!list.length)h+='<p class="drophint">Arrastrá un tema acá, o proponé uno para este momento.</p>';
     h+='</section>'});
   if(Object.values(D.log).some(isMusicLog))h+='<details class="card"><summary>Movimientos de la música</summary>'+feedHtml(10,true)+'</details>';
-  if(spReady)h+='<details class="card"><summary>Spotify · conectado como '+esc((spu&&spu.name)||'tu cuenta')+'</summary>'+sh.replace(/^<section class="card"><h2>Spotify<\/h2>/,'').replace(/<\/section>$/,'')+'</details>';
+  if(spReady)h+='<details class="card"><summary>Spotify y playlists · '+esc(plName(pl))+'</summary>'+sh.replace(/^<section class="card"><h2>Spotify<\/h2>/,'').replace(/<\/section>$/,'')+'</details>';
   if(songs.some(x=>x.inPlaylist&&x.uri))h+='<p class="small muted" style="text-align:center">Lo que agreguen o saquen directo en Spotify también aparece acá. Los temas nuevos de Spotify entran en "En la habitación".</p>';
   return h;
 }
 let musicMoment='trabajo',spQuery='';
-let musicEdit=false;
 let infoQuery='',pendingFind='',gTimer=0;
 const IC={
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
@@ -1264,7 +1327,7 @@ function render(){
   if(view==='info')spy();
   syncDot();
   if(view==='musica'&&loaded)spPull();
-  if(loaded&&spOn()&&!spSyncing&&Object.values(D.songs).some(x=>x.uri&&!x.inPlaylist))spSyncSoon();
+  if(loaded&&spOn()&&!spSyncing&&Object.values(D.songs).some(x=>x.uri&&!x.inPlaylist&&!x.gone))spSyncSoon();
   wantWake(view==='arranco'&&monTab==='contr');
   tick.need=view==='arranco'||!!(contractionsSorted().find(c=>!c.end)||(D.monitor.movement&&D.monitor.movement.startedAt&&!D.monitor.movement.endedAt)||(D.monitor.bolsa&&D.monitor.bolsa.startedAt&&!D.monitor.bolsa.endedAt));
 }
@@ -1498,7 +1561,21 @@ document.addEventListener('click',async e=>{
     view=t==='trabajo'?'arranco':'hoy';location.hash=view;window.scrollTo(0,0);schedule();return}
   switch(a){
     case 'close':closeSheet();break;
-    case 'plchange':musicEdit=true;schedule();break;
+    case 'plmenu':plSheet(id);break;
+    case 'pluse':plUseFlow(id);break;
+    case 'plgo':closeSheet();await plActivate(id,el.dataset.keep==='1');break;
+    case 'plmine':plMineSheet();break;
+    case 'plpick':{const x=plMine&&plMine[+id];if(!x)break;
+      await plSave(x.id,{name:x.name||null,owner:(x.owner&&x.owner.id)||null,ownerName:(x.owner&&x.owner.display_name)||null,by:me,at:nowIso()});
+      log('cargó la playlist "'+(x.name||'sin nombre')+'"');if(!settings().plActive){closeSheet();await plActivate(x.id,true,true)}else plSheet(x.id);break}
+    case 'pldel':{const p=(settings().playlists||{})[id];if(!p)break;
+      openSheet('<div class="opts"><h2 id="sheetTitle">¿Quitar "'+esc(plName(p))+'"?</h2><p style="margin:0">'+(settings().plActive===id?'Es la que están usando: los temas nuevos no se van a pasar a Spotify hasta que elijan otra. ':'')+'En Spotify sigue igual.</p><button class="btn danger block" data-act="pldelok" data-id="'+esc(id)+'">Quitarla</button><button class="btn ghost block" data-act="close">Cancelar</button></div>');break}
+    case 'pldelok':{const s0=settings();const prev={playlists:Object.assign({},s0.playlists||{}),plActive:s0.plActive||null};const p=prev.playlists[id];if(!p)break;
+      const pls=Object.assign({},prev.playlists);delete pls[id];closeSheet();
+      await setMain({playlists:pls,plActive:prev.plActive===id?null:prev.plActive});log('quitó la playlist "'+plName(p)+'"');
+      toast('"'+plName(p)+'" quitada',()=>setMain(prev));break}
+    case 'pladdall':{let n=0;for(const [sid,x] of Object.entries(D.songs)){if(x.uri&&x.gone){await put('songs',sid,{gone:false,inPlaylist:false});n++}}
+      spFailAt=0;spSyncSoon();toast(n+(n===1?' tema se suma':' temas se suman')+' a la playlist'+(navigator.onLine?'':' cuando haya señal'));break}
     case 'pushon':{if(!('Notification' in window)){toast('Este celu no permite avisos');break}
       Notification.requestPermission().then(async perm=>{if(perm!=='granted'){toast('Sin permiso no se pueden mostrar avisos. Se cambia en los ajustes del celu.');return}
         try{await window.__fb.pushEnable();log('activó los avisos en su celu');toast('Avisos activados');closeSheet();schedule()}catch(err){toast('No se pudieron activar: '+err.message)}});break}
@@ -1507,8 +1584,8 @@ document.addEventListener('click',async e=>{
     case 'spdisconnect':spSet('sp',null);spSet('spuser',null);spResults=null;toast('Spotify desconectado en este celu');schedule();break;
     case 'spcreate':{if(!navigator.onLine){toast('Hace falta señal');break}
       try{const p=await sp('/me/playlists',{method:'POST',body:JSON.stringify({name:'Llegada de Luisa',public:false,collaborative:true,description:'Los temas para recibir a Luisa'})});
-        const u=spGet('spuser')||{};await put('settings','main',Object.assign({},settings(),{spPlaylist:{id:p.id,url:(p.external_urls&&p.external_urls.spotify)||('https://open.spotify.com/playlist/'+p.id),owner:(p.owner&&p.owner.id)||u.id,ownerName:u.name||nm(me)},playlist:(p.external_urls&&p.external_urls.spotify)||null}),false);
-        log('creó la playlist "Llegada de Luisa" en Spotify');toast('Playlist creada');spSyncSoon()}
+        const u=spGet('spuser')||{};await plSave(p.id,{name:p.name||'Llegada de Luisa',owner:(p.owner&&p.owner.id)||u.id||null,ownerName:u.name||nm(me),by:me,at:nowIso()});
+        log('creó la playlist "'+(p.name||'Llegada de Luisa')+'" en Spotify');toast('Playlist creada');plUseFlow(p.id)}
       catch(err){toast('No se pudo crear: '+err.message)}break}
     case 'sppick':{const t=spResults&&spResults[+id];if(!t)break;const mom=($('#sg-mom')||{}).value||musicMoment;
       const img=(t.album&&t.album.images||[]).slice(-1)[0];
@@ -1641,9 +1718,19 @@ document.addEventListener('submit',async e=>{
     const tm=link.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]+)/);
     await put('songs',uid(),{title,artist:$('#sg-artist').value.trim(),moment:mom,link:link||null,uri:tm?'spotify:track:'+tm[1]:null,by:me,at:nowIso(),likes:{[me]:true},inPlaylist:false},false);
     log('propuso "'+title+'" para '+(MOMENTS.find(m=>m[0]===mom)||['',''])[1].toLowerCase());f.reset();if(document.activeElement)document.activeElement.blur();schedule();toast('Agregado')}
-  if(f.id==='plform'){e.preventDefault();const u=$('#pl-url').value.trim();
-    if(u&&!spotifyOk(u)){toast('El link tiene que ser de Spotify (open.spotify.com)');return}
-    await put('settings','main',Object.assign({},settings(),{playlist:u||null}),false);musicEdit=false;log(u?'guardó el link de la playlist de Spotify':'borró el link de la playlist');if(document.activeElement)document.activeElement.blur();schedule();toast('Guardado')}
+  if(f.id==='plform'){e.preventDefault();const id=plId($('#pl-url').value.trim());const name=$('#pl-name').value.trim();const use=$('#pl-use').checked;
+    if(!id){toast('Pegá el link de una playlist de Spotify (open.spotify.com/playlist/…)');return}
+    const had=(settings().playlists||{})[id];
+    await plSave(id,had?(name?{name}:{}):{name:name||null,by:me,at:nowIso()});log((had?'actualizó':'cargó')+' la playlist "'+(name||plName(had)||'sin nombre')+'"');
+    if(document.activeElement)document.activeElement.blur();f.reset();spMeta(id);
+    if(use&&settings().plActive!==id)plUseFlow(id);else toast(had?'Ya estaba cargada':'Playlist cargada');schedule()}
+  if(f.id==='pledit'){e.preventDefault();const old=f.dataset.id;const id=plId($('#ple-url').value.trim());const name=$('#ple-name').value.trim();
+    if(!id){toast('El link tiene que ser de una playlist de Spotify');return}
+    const s0=settings();const pls=Object.assign({},s0.playlists||{});const cur=pls[old];if(!cur)return;
+    if(id===old){pls[old]=Object.assign({},cur,{name:name||null});await setMain({playlists:pls});log('editó la playlist "'+plName(pls[old])+'"');closeSheet();toast('Guardado');return}
+    delete pls[old];pls[id]={name:name||null,by:me,at:cur.at||nowIso()};const wasAct=s0.plActive===old;
+    await setMain({playlists:pls,plActive:wasAct?null:s0.plActive});log('cambió el link de la playlist "'+plName(pls[id])+'"');spMeta(id);
+    if(wasAct)plUseFlow(id);else{closeSheet();toast('Guardado')}}
 });
 document.addEventListener('input',e=>{if(e.target.id!=='g-q')return;clearTimeout(gTimer);const v=e.target.value;const x=$('#gsearch .gx');if(x)x.hidden=!v;gTimer=setTimeout(()=>{infoQuery=v.trim();gUpdate()},140)});
 document.addEventListener('change',async e=>{const el=e.target;
@@ -1681,6 +1768,7 @@ function afterLoad(){
   flushAlerts();
   if(!location.hash&&currentStage()==='trabajo'){view='arranco';schedule()}
   migrateChecks();
+  migratePlaylists();
   spSyncSoon();
   if(me&&me!=='anon'&&canWrite){const m=D.members[me];if(!m||Date.now()-new Date(m.at)>DAY)put('members',me,{at:nowIso()},false)}
 }
