@@ -1089,9 +1089,14 @@ async function spMeta(id){if(!spOn()||!navigator.onLine||!canWrite)return;
 const PL_LUISA='4X24MuotEfBz1d9VrNd3lW';
 async function migratePlaylists(){const s=settings();if(s.playlists||!canWrite||!loaded)return;
   const pls={};const old=legacyPl(s);
-  if(old&&old.id!==PL_LUISA)pls[old.id]={name:'Llegada de Luisa',owner:old.owner||null,ownerName:old.ownerName||null,at:'2026-11-29T00:00:00.000Z'};
   pls[PL_LUISA]={name:'Luisa',ownerName:'Camila R',owner:null,at:nowIso()};
   await setMain({playlists:pls});await plActivate(PL_LUISA,false,true);log('la playlist de Spotify pasó a ser "Luisa"')}
+/* Una sola vez: saca de la app la playlist vieja "Llegada de Luisa" (en Spotify sigue existiendo) */
+async function dropOldPlaylist(){const s=settings();if(!s.playlists||s.plOldDropped||!canWrite||!loaded)return;
+  const pls=Object.assign({},s.playlists);const old=legacyPl(s);let gone=null;
+  for(const [id,p] of Object.entries(pls)){if(id!==PL_LUISA&&((old&&id===old.id)||(p&&p.name==='Llegada de Luisa'))){gone=p;delete pls[id]}}
+  const act=pls[s.plActive]?s.plActive:(pls[PL_LUISA]?PL_LUISA:(s.plActive||null));
+  await setMain({playlists:pls,plActive:act,plOldDropped:true});if(gone)log('quitó la playlist "Llegada de Luisa"')}
 function collectUris(o,out){if(!o||typeof o!=='object')return out;if(typeof o.uri==='string'&&/^spotify:(track|episode):/.test(o.uri))out.add(o.uri);for(const k in o)if(o[k]&&typeof o[k]==='object')collectUris(o[k],out);return out}
 async function spSync(){
   const pl=spPlaylist();if(spSyncing||!spOn()||!pl||!navigator.onLine)return;
@@ -1768,7 +1773,7 @@ function afterLoad(){
   flushAlerts();
   if(!location.hash&&currentStage()==='trabajo'){view='arranco';schedule()}
   migrateChecks();
-  migratePlaylists();
+  migratePlaylists().then(dropOldPlaylist,()=>{});
   spSyncSoon();
   if(me&&me!=='anon'&&canWrite){const m=D.members[me];if(!m||Date.now()-new Date(m.at)>DAY)put('members',me,{at:nowIso()},false)}
 }
