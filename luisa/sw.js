@@ -1,7 +1,7 @@
 // Guarda la app en el celu para que abra sin señal. Los datos los guarda Firebase aparte.
-const V = 'luisa-v20';
+const V = 'luisa-v21';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const SHELL = ['./', './index.html', './fb.js', './config.js', './manifest.webmanifest', './icon-192.png', './icon-180.png', './favicon-32.png',
+const SHELL = ['./', './index.html', './fb.js', './install.js', './config.js', './manifest.webmanifest', './icon-192.png', './icon-180.png', './favicon-32.png',
   'https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js',
   FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js', FB + 'firebase-messaging.js'];
 self.addEventListener('install', e => {
